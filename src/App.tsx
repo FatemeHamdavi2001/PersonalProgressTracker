@@ -49,7 +49,6 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { Activity, Goal, GoalSubTask, GoalTier, TrackingMethod } from './types/tracker';
-import { UserAccount, AuditLog } from './types/user';
 import { ColorThemeKey, COLOR_THEMES, AVATAR_COLORS } from './types/theme';
 import { toPersianDigits, formatMinutesToHours, formatJalaliDate, getPersianDayName, g2j, formatDisplayDate, formatDisplayDateWithMonth, getTehranTodayIso } from './utils/jalali';
 import { ProgressSummaryWidget } from './components/ProgressSummaryWidget';
@@ -62,15 +61,8 @@ import { PomodoroTimerWidget } from './components/PomodoroTimerWidget';
 import { JalaliDatePicker } from './components/JalaliDatePicker';
 import { Language, translations } from './utils/translations';
 import { exportAuditLogsToExcel } from './utils/excel';
-import {
-  registerUserInFirestore,
-  loginUserFromFirestore,
-  logoutUser,
-  changeAuthenticatedPassword,
-  restoreAuthenticatedUser,
-  updateUserProfile,
-} from './services/userService';
 import { useUserData } from './hooks/useUserData';
+import { useAuth } from './hooks/useAuth';
 
 // Preset Colors for Custom Goals
 const PRESET_GOAL_COLORS = [
@@ -145,66 +137,38 @@ export default function App() {
 
   const activeTheme = COLOR_THEMES[themeKey] || COLOR_THEMES.teal;
 
-  // Audit Logs for Login/Logout (#18)
-  const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => {
-    const saved = localStorage.getItem('youcandoit_audit_logs');
-    if (saved) {
-      try { return JSON.parse(saved); } catch { return []; }
-    }
-    return [];
-  });
-
-  useEffect(() => {
-    localStorage.setItem('youcandoit_audit_logs', JSON.stringify(auditLogs));
-  }, [auditLogs]);
-
-  const logAuditEvent = (username: string, displayName: string, event: 'login' | 'logout') => {
-    const now = new Date();
-    const jalaliDateStr = formatJalaliDate(now);
-    const jalaliTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const newLog: AuditLog = {
-      id: `audit-${Date.now()}`,
-      username,
-      displayName,
-      event,
-      timestamp: now.toISOString(),
-      jalaliDate: jalaliDateStr,
-      jalaliTime: jalaliTimeStr
-    };
-    setAuditLogs(prev => [newLog, ...prev]);
-  };
-
-  // Multi-User Management State
-  const [users, setUsers] = useState<UserAccount[]>(() => {
-    const saved = localStorage.getItem('progress_users_list');
-    if (!saved) return [];
-    try {
-      const parsed = JSON.parse(saved);
-      return Array.isArray(parsed) && parsed.length > 0 ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
-    return null;
-  });
-
-  const [isUnlocked, setIsUnlocked] = useState(false);
-
-  // Auth Forms State
-  const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
-  const [loginUsername, setLoginUsername] = useState<string>(() => users[0]?.username || 'admin');
-  const [loginPassword, setLoginPassword] = useState('');
-  const [authError, setAuthError] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-
-  // Register Form State
-  const [regDisplayName, setRegDisplayName] = useState('');
-  const [regUsername, setRegUsername] = useState('');
-  const [regPassword, setRegPassword] = useState('');
-  const [regConfirmPassword, setRegConfirmPassword] = useState('');
-  const [regAvatarColor, setRegAvatarColor] = useState('teal');
+  const {
+    users,
+    currentUser,
+    isUnlocked,
+    authTab,
+    setAuthTab,
+    loginUsername,
+    setLoginUsername,
+    loginPassword,
+    setLoginPassword,
+    authError,
+    setAuthError,
+    showPassword,
+    setShowPassword,
+    regDisplayName,
+    setRegDisplayName,
+    regUsername,
+    setRegUsername,
+    regPassword,
+    setRegPassword,
+    regConfirmPassword,
+    setRegConfirmPassword,
+    regAvatarColor,
+    setRegAvatarColor,
+    isAuthLoading,
+    auditLogs,
+    login,
+    register,
+    logout,
+    updateProfile,
+    changePassword
+  } = useAuth();
 
   // Admin Panel Modal State
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
@@ -314,24 +278,6 @@ export default function App() {
     title: ''
   });
 
-  // Restore only a real Firebase Auth session. Local storage is never trusted for access control.
-  useEffect(() => {
-    restoreAuthenticatedUser().then(restoredUser => {
-      if (!restoredUser) return;
-      setCurrentUser(restoredUser);
-      setUsers(prev => [...prev.filter(user => user.id !== restoredUser.id), restoredUser]);
-      setIsUnlocked(true);
-      sessionStorage.setItem('progress_active_username', restoredUser.username);
-      sessionStorage.setItem('progress_unlocked', 'true');
-    });
-  }, []);
-
-  // Keep only safe profile metadata in the local cache; never persist legacy passwords.
-  useEffect(() => {
-    const safeUsers = users.map(({ password: _password, ...safeUser }) => safeUser);
-    localStorage.setItem('progress_users_list', JSON.stringify(safeUsers));
-  }, [users]);
-
   const {
     activities,
     setActivities,
@@ -352,123 +298,24 @@ export default function App() {
     setProfileAvatarColorInput(currentUser.avatarColor || 'teal');
   }, [currentUser?.id]);
 
-  // Auth Handlers with Firestore
-  const [isAuthLoading, setIsAuthLoading] = useState(false);
-
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setAuthError('');
-    setIsAuthLoading(true);
-
-    try {
-      // First try login via Firestore database
-      const res = await loginUserFromFirestore(loginUsername, loginPassword);
-      if (res.success && res.user) {
-        const updatedTarget = res.user;
-        setUsers(prev => {
-          const exists = prev.some(u => u.id === updatedTarget.id);
-          if (exists) return prev.map(u => u.id === updatedTarget.id ? updatedTarget : u);
-          return [...prev, updatedTarget];
-        });
-        setCurrentUser(updatedTarget);
-        setIsUnlocked(true);
-        sessionStorage.setItem('progress_active_username', updatedTarget.username);
-        localStorage.setItem('progress_active_username', updatedTarget.username);
-        sessionStorage.setItem('progress_unlocked', 'true');
-        setLoginPassword('');
-        logAuditEvent(updatedTarget.username, updatedTarget.displayName, 'login');
-        return;
-      }
-
-      setAuthError(res.error || 'ورود انجام نشد.');
-    } finally {
-      setIsAuthLoading(false);
-    }
+    await login(loginUsername, loginPassword);
   };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    setAuthError('');
-
-    const cleanUsername = regUsername.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
-    if (!cleanUsername || cleanUsername.length < 3) {
-      setAuthError('نام کاربری باید حداقل ۳ کاراکتر انگلیسی باشد.');
-      return;
-    }
-
-    if (!regDisplayName.trim()) {
-      setAuthError('لطفاً نام یا نام نمایشی خود را وارد کنید.');
-      return;
-    }
-
-    if (regPassword.length < 6) {
-      setAuthError('رمز ورود باید حداقل ۶ کاراکتر باشد.');
-      return;
-    }
-
-    if (regPassword !== regConfirmPassword) {
-      setAuthError('تکرار رمز ورود با رمز وارد شده مطابقت ندارد.');
-      return;
-    }
-    // ✅ جلوگیری از ثبت‌نام با نام admin اگر قبلاً وجود داره
-    if (cleanUsername === 'admin') {
-    const adminExists = users.some(u => u.username.toLowerCase() === 'admin');
-    if (adminExists) {
-       setAuthError('❌ کاربر ادمین از قبل وجود دارد. نمی‌توانید با این نام ثبت‌نام کنید.');
-    return;
-  }
-  }
-    setIsAuthLoading(true);
-
-    try {
-      // Register in Firestore with strict unique username check
-      const res = await registerUserInFirestore({
-        username: cleanUsername,
-        displayName: regDisplayName.trim(),
-        password: regPassword,
-        avatarColor: regAvatarColor || 'teal',
-        createdAt: new Date().toISOString(),
-        role: cleanUsername === 'admin' ? 'admin' : 'user'
-      });
-
-      if (!res.success || !res.user) {
-        setAuthError(res.error || 'خطا در ثبت‌نام کاربر.');
-        return;
-      }
-
-      const newUser = res.user;
-      setUsers(prev => [...prev, newUser]);
-      setCurrentUser(newUser);
-      setIsUnlocked(true);
-      sessionStorage.setItem('progress_active_username', newUser.username);
-      localStorage.setItem('progress_active_username', newUser.username);
-      sessionStorage.setItem('progress_unlocked', 'true');
-
-      logAuditEvent(newUser.username, newUser.displayName, 'login');
-
-      setRegUsername('');
-      setRegDisplayName('');
-      setRegPassword('');
-      setRegConfirmPassword('');
-    } finally {
-      setIsAuthLoading(false);
-    }
+    await register({
+      username: regUsername,
+      displayName: regDisplayName,
+      password: regPassword,
+      confirmPassword: regConfirmPassword,
+      avatarColor: regAvatarColor
+    });
   };
 
   const handleLogout = async () => {
-    if (currentUser) {
-      logAuditEvent(currentUser.username, currentUser.displayName, 'logout');
-    }
-    try {
-      await logoutUser();
-    } catch {
-      // Clear the local session even if the network is unavailable.
-    }
-    setCurrentUser(null);
-    setIsUnlocked(false);
-    sessionStorage.removeItem('progress_active_username');
-    localStorage.removeItem('progress_active_username');
-    sessionStorage.removeItem('progress_unlocked');
+    await logout();
     setIsUserProfileModalOpen(false);
     setIsAdminModalOpen(false);
   };
@@ -482,24 +329,10 @@ export default function App() {
       return;
     }
 
-    const updated: UserAccount = {
-      ...currentUser,
-      displayName: profileDisplayNameInput.trim(),
-      avatarColor: profileAvatarColorInput
-    };
-
-    try {
-      await updateUserProfile(currentUser.id, {
-        displayName: updated.displayName,
-        avatarColor: updated.avatarColor
-      });
-      const updatedUsers = users.map(u => u.id === currentUser.id ? updated : u);
-      setUsers(updatedUsers);
-      setCurrentUser(updated);
-      setProfileMsg({ text: 'اطلاعات پروفایل با موفقیت بروزرسانی شد.', type: 'success' });
-    } catch {
-      setProfileMsg({ text: 'ذخیره اطلاعات پروفایل انجام نشد. اتصال را بررسی کنید.', type: 'error' });
-    }
+    const result = await updateProfile(profileDisplayNameInput.trim(), profileAvatarColorInput);
+    setProfileMsg(result.success
+      ? { text: 'اطلاعات پروفایل با موفقیت بروزرسانی شد.', type: 'success' }
+      : { text: result.error || 'ذخیره اطلاعات پروفایل انجام نشد.', type: 'error' });
     setTimeout(() => setProfileMsg(null), 2500);
   };
 
@@ -517,17 +350,12 @@ export default function App() {
       return;
     }
 
-    const passwordResult = await changeAuthenticatedPassword(profileOldPassword, profileNewPassword);
+    const passwordResult = await changePassword(profileOldPassword, profileNewPassword);
     if (!passwordResult.success) {
       setProfileMsg({ text: passwordResult.error || 'تغییر رمز عبور انجام نشد.', type: 'error' });
       return;
     }
 
-    const updated: UserAccount = { ...currentUser, password: undefined };
-
-    const updatedUsers = users.map(u => u.id === currentUser.id ? updated : u);
-    setUsers(updatedUsers);
-    setCurrentUser(updated);
     setProfileOldPassword('');
     setProfileNewPassword('');
     setProfileConfirmPassword('');
