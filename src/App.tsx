@@ -685,7 +685,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion={isMobile ? 'always' : 'never'}>
-      <div dir={lang === 'fa' ? 'rtl' : 'ltr'} className="bg-[#0F172A] text-slate-200 min-h-screen w-full p-4 sm:p-6 md:p-8 font-sans">
+      <div dir={lang === 'fa' ? 'rtl' : 'ltr'} className={`app-shell theme-${themeKey} bg-[#0F172A] text-slate-200 min-h-screen w-full p-4 sm:p-6 md:p-8 font-sans`}>
       <div className="max-w-7xl mx-auto flex flex-col min-h-[calc(100vh-4rem)] gap-6">
 
         {/* Top Bar Header */}
