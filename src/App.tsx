@@ -849,7 +849,7 @@ export default function App() {
         </section>
 
         {/* SECTION 3: GOALS MANAGEMENT (#3, #5, #7, #8, #11, #16, #17) */}
-        <section id="goals" className="dashboard-section bg-slate-800/50 rounded-[1.35rem] p-6 border border-slate-700/60 shadow-xl space-y-5 scroll-mt-6">
+        <section id="goals" className="dashboard-section editorial-panel goals-section rounded-[1.35rem] p-5 sm:p-6 border border-slate-700/60 shadow-xl space-y-5 scroll-mt-6">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-700/60 pb-4">
             <div className="flex items-center gap-3">
               <div className={`w-10 h-10 rounded-xl ${activeTheme.badgeBg} ${activeTheme.textPrimary} border ${activeTheme.badgeBorder} flex items-center justify-center font-bold`}>
@@ -865,9 +865,9 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3 flex-wrap">
+              <div className="goals-toolbar flex items-center gap-3 flex-wrap">
               {/* Time Status Category Filter Tabs */}
-              <div className="flex bg-slate-900/90 p-1 rounded-xl border border-slate-700/80">
+              <div className="filter-pill flex bg-slate-900/90 p-1 rounded-xl border border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setSelectedGoalTimeFilter('all')}
@@ -907,7 +907,7 @@ export default function App() {
               </div>
 
               {/* Tier Filter Tabs (#8) */}
-              <div className="flex bg-slate-900/90 p-1 rounded-xl border border-slate-700/80">
+              <div className="filter-pill flex bg-slate-900/90 p-1 rounded-xl border border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setSelectedGoalTierFilter('all')}
@@ -971,7 +971,7 @@ export default function App() {
               {t.noGoals}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="goals-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredAndSortedGoals.map(goal => {
                 const loggedHours = activities
                   .filter(a => a.goalId === goal.id)
@@ -985,7 +985,8 @@ export default function App() {
                     key={goal.id}
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    className="bg-slate-900/80 p-4 rounded-xl border border-slate-700/80 relative space-y-3 shadow-md"
+                    className="goal-card bg-slate-900/80 p-4 rounded-xl border border-slate-700/80 relative space-y-3 shadow-md"
+                    style={{ '--goal-accent': goal.color || '#D99A3D' } as React.CSSProperties}
                   >
                     <div className="flex justify-between items-start gap-2">
                       <div className="flex items-center gap-2 min-w-0">
@@ -1114,9 +1115,9 @@ export default function App() {
         </section>
 
         {/* SECTION 4: LOG NEW ACTIVITY & ACTIVITIES TABLE */}
-        <section id="activities" className="dashboard-section grid grid-cols-1 lg:grid-cols-12 gap-6 scroll-mt-6">
+        <section id="activities" className="dashboard-section activities-layout grid grid-cols-1 lg:grid-cols-12 gap-6 scroll-mt-6">
           {/* Add Activity Form */}
-          <div className="lg:col-span-5 bg-slate-800/50 rounded-2xl p-6 border border-slate-700/60 shadow-xl space-y-4">
+          <div className="activity-form-panel lg:col-span-5 bg-slate-800/50 rounded-2xl p-5 sm:p-6 border border-slate-700/60 shadow-xl space-y-4">
             <div className="flex justify-between items-center">
               <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
                 <Plus className={`w-5 h-5 ${activeTheme.textPrimary}`} />
@@ -1253,7 +1254,7 @@ export default function App() {
           </div>
 
           {/* Activities List Table */}
-          <div className="lg:col-span-7 bg-slate-800/50 rounded-2xl p-6 border border-slate-700/60 shadow-xl space-y-4">
+          <div className="activity-list-panel lg:col-span-7 bg-slate-800/50 rounded-2xl p-5 sm:p-6 border border-slate-700/60 shadow-xl space-y-4">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
               <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
                 <Clock className={`w-5 h-5 ${activeTheme.textPrimary}`} />
@@ -1300,7 +1301,7 @@ export default function App() {
                 sortedActivities.map(act => (
                   <div
                     key={act.id}
-                    className="p-3 bg-slate-900/80 rounded-xl border border-slate-700/70 flex items-center justify-between text-xs gap-3 shadow-xs"
+                    className="activity-row p-3 bg-slate-900/80 rounded-xl border border-slate-700/70 flex items-center justify-between text-xs gap-3 shadow-xs"
                   >
                     <input
   type="checkbox"

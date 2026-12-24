@@ -322,6 +322,76 @@ body .app-shell [class*="hover:bg-slate-800"]:hover {
   scroll-margin-top: 6rem;
 }
 
+/* Goals + activities: editorial card language */
+.editorial-panel,
+.activity-form-panel,
+.activity-list-panel {
+  background-image: linear-gradient(145deg, color-mix(in srgb, var(--app-surface-muted) 86%, transparent), color-mix(in srgb, var(--app-surface) 94%, transparent));
+}
+
+.goals-section > div:first-child,
+.activity-form-panel > div:first-child,
+.activity-list-panel > div:first-child {
+  border-color: var(--app-border);
+}
+
+.goals-toolbar {
+  justify-content: flex-end;
+}
+
+.filter-pill {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filter-pill::-webkit-scrollbar {
+  display: none;
+}
+
+.goal-card {
+  isolation: isolate;
+  overflow: hidden;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.goal-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--goal-accent, var(--app-border));
+  opacity: 0.9;
+}
+
+.goal-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--app-border) 70%, var(--app-text));
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--app-bg) 36%, transparent);
+}
+
+.goal-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.activity-form-panel,
+.activity-list-panel {
+  min-height: 100%;
+}
+
+.activity-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.activity-row:hover {
+  background-color: color-mix(in srgb, var(--app-surface-raised) 82%, transparent) !important;
+  border-color: color-mix(in srgb, var(--app-border) 75%, var(--app-text));
+}
+
 @media (max-width: 767px) {
   .dashboard-frame {
     display: block;
@@ -334,5 +404,22 @@ body .app-shell [class*="hover:bg-slate-800"]:hover {
   .dashboard-header {
     position: relative;
     top: auto;
+  }
+
+  .goals-toolbar {
+    justify-content: flex-start;
+  }
+
+  .filter-pill {
+    width: 100%;
+  }
+
+  .activity-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .activity-row > div:last-child {
+    grid-column: 2;
+    justify-content: flex-end;
   }
 }
