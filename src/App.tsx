@@ -69,9 +69,8 @@ import {
   changeAuthenticatedPassword,
   restoreAuthenticatedUser,
   updateUserProfile,
-  saveUserDataToFirestore,
-  loadUserDataFromFirestore
 } from './services/userService';
+import { useUserData } from './hooks/useUserData';
 
 // Preset Colors for Custom Goals
 const PRESET_GOAL_COLORS = [
@@ -300,7 +299,6 @@ export default function App() {
   };
 
   // Custom Categories State
-  const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
   const [newCategoryInput, setNewCategoryInput] = useState('');
 
   // Delete Confirmation Dialog State
@@ -334,64 +332,25 @@ export default function App() {
     localStorage.setItem('progress_users_list', JSON.stringify(safeUsers));
   }, [users]);
 
-  // Load activities & goals whenever active currentUser changes
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [goals, setGoals] = useState<Goal[]>([]);
+  const {
+    activities,
+    setActivities,
+    goals,
+    setGoals,
+    categories,
+    setCategories
+  } = useUserData({
+    currentUser,
+    initialGoals: INITIAL_GOALS,
+    initialActivities: INITIAL_ACTIVITIES,
+    initialCategories: DEFAULT_CATEGORIES
+  });
 
   useEffect(() => {
-    if (!currentUser || !currentUser.username) return;
-    const userKey = currentUser.username.toLowerCase();
-
-    // Load from Firestore first
-    loadUserDataFromFirestore(currentUser.id).then(remoteData => {
-      if (remoteData) {
-        if (remoteData.activities) setActivities(remoteData.activities);
-        if (remoteData.goals) setGoals(remoteData.goals);
-        if (remoteData.categories) setCategories(remoteData.categories);
-      } else {
-        // Fallback to local storage if no Firestore data yet
-        const actSaved = localStorage.getItem(`progress_user_${userKey}_activities`);
-        if (actSaved) {
-          try { setActivities(JSON.parse(actSaved)); } catch { setActivities([]); }
-        } else {
-          setActivities([]);
-        }
-
-        const goalSaved = localStorage.getItem(`progress_user_${userKey}_goals`);
-        if (goalSaved) {
-          try { setGoals(JSON.parse(goalSaved)); } catch { setGoals(INITIAL_GOALS); }
-        } else {
-          setGoals(INITIAL_GOALS);
-        }
-
-        const catSaved = localStorage.getItem(`progress_user_${userKey}_categories`);
-        if (catSaved) {
-          try { setCategories(JSON.parse(catSaved)); } catch { setCategories(DEFAULT_CATEGORIES); }
-        } else {
-          setCategories(DEFAULT_CATEGORIES);
-        }
-      }
-    });
-
-    // Initialize user profile modal state
+    if (!currentUser) return;
     setProfileDisplayNameInput(currentUser.displayName || '');
     setProfileAvatarColorInput(currentUser.avatarColor || 'teal');
-  }, [currentUser?.id, currentUser?.username]);
-
-  // Save state locally and to Firestore
-  useEffect(() => {
-    if (!currentUser || !currentUser.username) return;
-    const userKey = currentUser.username.toLowerCase();
-  
-    localStorage.setItem(`progress_user_${userKey}_activities`, JSON.stringify(activities));
-    localStorage.setItem(`progress_user_${userKey}_goals`, JSON.stringify(goals));
-    localStorage.setItem(`progress_user_${userKey}_categories`, JSON.stringify(categories));
-  
-    const saveTimer = window.setTimeout(() => {
-      void saveUserDataToFirestore(currentUser.id, activities, goals, categories);
-    }, 500);
-    return () => window.clearTimeout(saveTimer);
-  }, [activities, goals, categories, currentUser?.id, currentUser?.username]);
+  }, [currentUser?.id]);
 
   // Auth Handlers with Firestore
   const [isAuthLoading, setIsAuthLoading] = useState(false);
