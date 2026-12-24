@@ -4,6 +4,8 @@ import { timingSafeEqual } from 'crypto';
 import { GoogleGenAI } from '@google/genai';
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
+import { getApps as getAdminApps, initializeApp as initializeAdminApp } from 'firebase-admin/app';
+import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 
 const firebaseConfig = {
   apiKey: process.env.VITE_FIREBASE_API_KEY,
@@ -16,6 +18,11 @@ const firebaseConfig = {
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const db = getFirestore(app);
+
+const adminApp = getAdminApps().length
+  ? getAdminApps()[0]
+  : initializeAdminApp({ projectId: process.env.VITE_FIREBASE_PROJECT_ID });
+const adminAuth = getAdminAuth(adminApp);
 
 async function getGeminiApiKey(): Promise<string | null> {
   if (process.env.GEMINI_API_KEY?.trim()) return process.env.GEMINI_API_KEY.trim();
@@ -50,6 +57,38 @@ const ALLOWED_AI_MODELS = new Set([
   'gemini-2.5-pro'
 ]);
 
+const chatRateLimit = new Map<string, { windowStartedAt: number; count: number }>();
+const CHAT_RATE_LIMIT = 20;
+const CHAT_RATE_WINDOW_MS = 60_000;
+
+async function requireFirebaseUser(req: express.Request, res: express.Response): Promise<string | null> {
+  const authorization = req.header('authorization') || '';
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) {
+    res.status(401).json({ error: 'برای استفاده از این قابلیت باید وارد حساب کاربری شوید.' });
+    return null;
+  }
+  try {
+    const decoded = await adminAuth.verifyIdToken(match[1]);
+    return decoded.uid;
+  } catch {
+    res.status(401).json({ error: 'نشست کاربری معتبر نیست؛ لطفاً دوباره وارد شوید.' });
+    return null;
+  }
+}
+
+function isWithinChatRateLimit(uid: string): boolean {
+  const now = Date.now();
+  const current = chatRateLimit.get(uid);
+  if (!current || now - current.windowStartedAt >= CHAT_RATE_WINDOW_MS) {
+    chatRateLimit.set(uid, { windowStartedAt: now, count: 1 });
+    return true;
+  }
+  if (current.count >= CHAT_RATE_LIMIT) return false;
+  current.count += 1;
+  return true;
+}
+
 function isValidChatMessage(value: unknown): value is { role: 'user' | 'assistant' | 'model'; text: string } {
   if (!value || typeof value !== 'object') return false;
   const message = value as Record<string, unknown>;
@@ -80,6 +119,11 @@ expressApp.post('/api/admin/config', async (req, res) => {
 
 expressApp.post('/api/chat', async (req, res) => {
   try {
+    const uid = await requireFirebaseUser(req, res);
+    if (!uid) return;
+    if (!isWithinChatRateLimit(uid)) {
+      return res.status(429).json({ error: 'تعداد درخواست‌ها زیاد است؛ لطفاً کمی بعد دوباره تلاش کنید.' });
+    }
     const apiKey = await getGeminiApiKey();
     if (!apiKey) return res.status(500).json({ error: 'کلید API تنظیم نشده' });
 

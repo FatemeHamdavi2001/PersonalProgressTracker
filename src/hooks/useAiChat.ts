@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Activity, Goal } from '../types/tracker';
+import { auth } from '../lib/firebase';
 
 interface UseAiChatOptions {
   goals: Goal[];
@@ -26,9 +27,18 @@ export function useAiChat({ goals, activities }: UseAiChatOptions) {
     setIsChatLoading(true);
 
     try {
+      const currentUser = auth.currentUser;
+      if (!currentUser) {
+        setChatMessages(previous => [...previous, { role: 'assistant', text: '⚠️ برای استفاده از دستیار ابتدا وارد حساب کاربری شوید.' }]);
+        return;
+      }
+      const idToken = await currentUser.getIdToken();
       const response = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`
+        },
         body: JSON.stringify({
           messages: updatedMessages,
           userDataContext: `تعداد اهداف فعال کاربر: ${goals.length} - تعداد فعالیت‌ها: ${activities.length}`
