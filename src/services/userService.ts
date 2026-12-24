@@ -16,6 +16,7 @@ import {
   getDocs,
   query,
   setDoc,
+  writeBatch,
   updateDoc,
   where
 } from 'firebase/firestore';
@@ -137,18 +138,20 @@ export async function registerUserInFirestore(
       createdAt: nowIso,
       lastLoginAt: nowIso,
       loginCount: 1,
-      role: normalizedUsername === 'admin' ? 'admin' : (userData.role || 'user')
+      role: 'user'
     };
 
-    await setDoc(usernameDocRef, {
+    const batch = writeBatch(db);
+    batch.set(usernameDocRef, {
       uid: credential.user.uid,
       username: normalizedUsername,
       createdAt: nowIso
     });
-    await setDoc(doc(db, 'users', credential.user.uid), {
+    batch.set(doc(db, 'users', credential.user.uid), {
       ...safeUser,
       authUid: credential.user.uid
     });
+    await batch.commit();
 
     return { success: true, user: safeUser };
   } catch (error: unknown) {
@@ -253,16 +256,18 @@ export async function loginWithGoogle(): Promise<AuthResult> {
       role: 'user'
     };
 
-    await setDoc(doc(db, 'usernames', username), {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'usernames', username), {
       uid: credential.user.uid,
       username,
       createdAt: nowIso
     });
-    await setDoc(doc(db, 'users', credential.user.uid), {
+    batch.set(doc(db, 'users', credential.user.uid), {
       ...safeUser,
       authUid: credential.user.uid,
       authProvider: 'google'
     });
+    await batch.commit();
 
     return { success: true, user: safeUser };
   } catch (error: unknown) {
