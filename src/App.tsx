@@ -65,6 +65,8 @@ import { useUserData } from './hooks/useUserData';
 import { useAuth } from './hooks/useAuth';
 import { useActivities } from './hooks/useActivities';
 import { useGoals } from './hooks/useGoals';
+import { useCategories } from './hooks/useCategories';
+import { useAiChat } from './hooks/useAiChat';
 
 // Preset Colors for Custom Goals
 const PRESET_GOAL_COLORS = [
@@ -224,49 +226,6 @@ export default function App() {
     }
   };
 
-  // AI Chatbot State (#14)
-  const [isAiChatOpen, setIsAiChatOpen] = useState(false);
-  const [chatMessages, setChatMessages] = useState<Array<{ role: 'user' | 'assistant'; text: string }>>([
-    { role: 'assistant', text: 'سلام! من دستیار هوشمند You Can Do it هستم. چطور می‌توانم در دستیابی به اهداف به شما کمک کنم؟' }
-  ]);
-  const [chatInput, setChatInput] = useState('');
-  const [isChatLoading, setIsChatLoading] = useState(false);
-
-  const handleSendChatMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!chatInput.trim() || isChatLoading) return;
-
-    const userText = chatInput.trim();
-    const updatedMessages = [...chatMessages, { role: 'user' as const, text: userText }];
-    setChatMessages(updatedMessages);
-    setChatInput('');
-    setIsChatLoading(true);
-
-    try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: updatedMessages,
-          userDataContext: `تعداد اهداف فعال کاربر: ${goals.length} - تعداد فعالیت‌ها: ${activities.length}`
-        })
-      });
-      const data = await res.json();
-      if (data.text) {
-        setChatMessages(prev => [...prev, { role: 'assistant', text: data.text }]);
-      } else if (data.error) {
-        setChatMessages(prev => [...prev, { role: 'assistant', text: `⚠️ ${data.error}` }]);
-      }
-    } catch {
-      setChatMessages(prev => [...prev, { role: 'assistant', text: '⚠️ خطا در دریافت پاسخ از هوش مصنوعی.' }]);
-    } finally {
-      setIsChatLoading(false);
-    }
-  };
-
-  // Custom Categories State
-  const [newCategoryInput, setNewCategoryInput] = useState('');
-
   // Delete Confirmation Dialog State
   const [deleteConfirmModal, setDeleteConfirmModal] = useState<{
     isOpen: boolean;
@@ -293,6 +252,27 @@ export default function App() {
     initialActivities: INITIAL_ACTIVITIES,
     initialCategories: DEFAULT_CATEGORIES
   });
+
+  const {
+    newCategoryInput,
+    setNewCategoryInput,
+    handleAddCategory,
+    handleDeleteCategory
+  } = useCategories({
+    categories,
+    setCategories,
+    onMessage: setProfileMsg
+  });
+
+  const {
+    isAiChatOpen,
+    setIsAiChatOpen,
+    chatMessages,
+    chatInput,
+    setChatInput,
+    isChatLoading,
+    handleSendChatMessage
+  } = useAiChat({ goals, activities });
 
   useEffect(() => {
     if (!currentUser) return;
@@ -363,28 +343,6 @@ export default function App() {
     setProfileConfirmPassword('');
     setProfileMsg({ text: 'رمز عبور شما با موفقیت تغییر یافت.', type: 'success' });
     setTimeout(() => setProfileMsg(null), 2500);
-  };
-
-  // Category Handlers
-  const handleAddCategory = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newCategoryInput.trim();
-    if (!trimmed) return;
-    if (categories.includes(trimmed)) {
-      setProfileMsg({ text: 'این دسته‌بندی قبلاً اضافه شده است.', type: 'error' });
-      return;
-    }
-    setCategories(prev => [...prev, trimmed]);
-    setNewCategoryInput('');
-    setProfileMsg({ text: `دسته‌بندی "${trimmed}" اضافه شد.`, type: 'success' });
-    setTimeout(() => setProfileMsg(null), 2000);
-  };
-
-  const handleDeleteCategory = (catToDelete: string) => {
-    const updatedCategories = categories.filter(c => c !== catToDelete);
-    setCategories(updatedCategories);
-    setProfileMsg({ text: `دسته‌بندی "${catToDelete}" حذف شد.`, type: 'success' });
-    setTimeout(() => setProfileMsg(null), 2000);
   };
 
   const getAvatarBadgeClass = (colorId?: string) => {
