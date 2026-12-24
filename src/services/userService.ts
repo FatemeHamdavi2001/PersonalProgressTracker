@@ -1,14 +1,23 @@
 import {
+  createUserWithEmailAndPassword,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  signInWithEmailAndPassword,
+  signOut,
+  updatePassword
+} from 'firebase/auth';
+import {
+  collection,
+  deleteDoc,
   doc,
   getDoc,
-  setDoc,
   getDocs,
-  collection,
-  updateDoc,
   query,
+  setDoc,
+  updateDoc,
   where
 } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { auth, db } from '../lib/firebase';
 import { UserAccount } from '../types/user';
 import { Activity, Goal } from '../types/tracker';
 
@@ -16,65 +25,109 @@ export interface AuthResult {
   success: boolean;
   user?: UserAccount;
   error?: string;
+  migrated?: boolean;
 }
 
-/**
- * Register new user with strict unique username check in Firestore.
- */
+const AUTH_EMAIL_DOMAIN = 'auth.personalprogresstracker.local';
+
+function usernameToAuthEmail(username: string): string {
+  return `${username.trim().toLowerCase()}@${AUTH_EMAIL_DOMAIN}`;
+}
+
+function publicUser(data: Record<string, unknown>, id: string): UserAccount {
+  const { password: _legacyPassword, ...safeData } = data;
+  return { ...safeData, id } as UserAccount;
+}
+
+function readableAuthError(error: unknown): string {
+  const code = (error as { code?: string })?.code || '';
+  if (code === 'auth/email-already-in-use') return 'این نام کاربری قبلاً ثبت شده است.';
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') return 'نام کاربری یا رمز ورود نادرست است.';
+  if (code === 'auth/user-not-found') return 'کاربری با این نام کاربری پیدا نشد.';
+  if (code === 'auth/weak-password') return 'رمز ورود باید حداقل ۶ کاراکتر باشد.';
+  if (code === 'auth/too-many-requests') return 'تعداد تلاش‌ها زیاد است. کمی بعد دوباره امتحان کنید.';
+  return 'خطا در احراز هویت. لطفاً اتصال اینترنت را بررسی کنید.';
+}
+
+async function getUserProfileById(userId: string): Promise<UserAccount | null> {
+  const snapshot = await getDoc(doc(db, 'users', userId));
+  return snapshot.exists() ? publicUser(snapshot.data(), snapshot.id) : null;
+}
+
+async function migrateLegacyUser(
+  legacyDocId: string,
+  legacyUser: UserAccount,
+  password: string
+): Promise<UserAccount> {
+  const credential = await createUserWithEmailAndPassword(
+    auth,
+    usernameToAuthEmail(legacyUser.username),
+    password
+  );
+  const nowIso = new Date().toISOString();
+  const migratedUser: UserAccount = {
+    ...legacyUser,
+    id: credential.user.uid,
+    password: undefined,
+    lastLoginAt: nowIso,
+    loginCount: (legacyUser.loginCount || 0) + 1
+  };
+
+  const { password: _removedPassword, ...safeUser } = migratedUser;
+  await setDoc(doc(db, 'users', credential.user.uid), {
+    ...safeUser,
+    authUid: credential.user.uid,
+    migratedAt: nowIso
+  });
+  await setDoc(doc(db, 'usernames', legacyUser.username), {
+    uid: credential.user.uid,
+    username: legacyUser.username,
+    migratedAt: nowIso
+  }, { merge: true });
+
+  if (legacyDocId !== credential.user.uid) {
+    await deleteDoc(doc(db, 'users', legacyDocId));
+  }
+
+  return safeUser;
+}
+
+/** Register a new account with Firebase Authentication and a safe Firestore profile. */
 export async function registerUserInFirestore(
   userData: Omit<UserAccount, 'id'>
 ): Promise<AuthResult> {
   try {
-    if (!userData || !userData.username) {
-      return {
-        success: false,
-        error: 'نام کاربری وارد نشده یا معتبر نیست.'
-      };
+    if (!userData?.username) {
+      return { success: false, error: 'نام کاربری وارد نشده یا معتبر نیست.' };
     }
+
     const normalizedUsername = String(userData.username).trim().toLowerCase();
-
-    // ✅ جلوگیری از ثبت‌نام با نام admin اگر قبلاً وجود داره
-    if (normalizedUsername === 'admin') {
-      const adminCheck = await getDoc(doc(db, 'usernames', 'admin'));
-      if (adminCheck.exists()) {
-        return {
-          success: false,
-          error: '❌ کاربر ادمین از قبل وجود دارد. نمی‌توانید با این نام ثبت‌نام کنید.'
-        };
-      }
-    }
-
-    // 1. Check unique username in Firestore 'usernames' collection
     const usernameDocRef = doc(db, 'usernames', normalizedUsername);
     const usernameSnap = await getDoc(usernameDocRef);
-
     if (usernameSnap.exists()) {
-      return {
-        success: false,
-        error: 'این نام کاربری قبلاً ثبت شده است و متعلق به کاربر دیگری می‌باشد.'
-      };
+      return { success: false, error: 'این نام کاربری قبلاً ثبت شده است.' };
     }
 
-    // Double check users collection query
-    const usersCol = collection(db, 'users');
-    const q = query(usersCol, where('username', '==', normalizedUsername));
-    const querySnap = await getDocs(q);
-    if (!querySnap.empty) {
-      return {
-        success: false,
-        error: 'این نام کاربری قبلاً ثبت شده است.'
-      };
+    const usersQuery = query(collection(db, 'users'), where('username', '==', normalizedUsername));
+    const usersSnapshot = await getDocs(usersQuery);
+    if (!usersSnapshot.empty) {
+      return { success: false, error: 'این نام کاربری قبلاً ثبت شده است.' };
     }
 
-    // 2. Create user document ID
-    const userId = `usr_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    if (!userData.password || userData.password.length < 6) {
+      return { success: false, error: 'رمز ورود باید حداقل ۶ کاراکتر باشد.' };
+    }
+
+    const credential = await createUserWithEmailAndPassword(
+      auth,
+      usernameToAuthEmail(normalizedUsername),
+      userData.password
+    );
     const nowIso = new Date().toISOString();
-
-    const newUser: UserAccount = {
-      id: userId,
+    const safeUser: UserAccount = {
+      id: credential.user.uid,
       username: normalizedUsername,
       displayName: userData.displayName,
-      password: userData.password,
       avatarColor: userData.avatarColor || 'teal',
       createdAt: nowIso,
       lastLoginAt: nowIso,
@@ -82,109 +135,123 @@ export async function registerUserInFirestore(
       role: normalizedUsername === 'admin' ? 'admin' : (userData.role || 'user')
     };
 
-    // 3. Save unique username lock doc
     await setDoc(usernameDocRef, {
-      uid: userId,
+      uid: credential.user.uid,
       username: normalizedUsername,
       createdAt: nowIso
     });
+    await setDoc(doc(db, 'users', credential.user.uid), {
+      ...safeUser,
+      authUid: credential.user.uid
+    });
 
-    // 4. Save user profile doc
-    const userDocRef = doc(db, 'users', userId);
-    await setDoc(userDocRef, newUser);
-
-    return { success: true, user: newUser };
-  } catch (err: unknown) {
-    console.error('Registration error in Firestore:', err);
-    return {
-      success: false,
-      error: 'خطا در ثبت‌نام کاربر در دیتابیس ابری. لطفاً مجدداً تلاش نمایید.'
-    };
+    return { success: true, user: safeUser };
+  } catch (error: unknown) {
+    console.error('Registration error:', error);
+    return { success: false, error: readableAuthError(error) };
   }
 }
 
-/**
- * Authenticate user from Firestore database.
- */
+/** Authenticate with Firebase Auth and migrate a matching legacy profile on first successful login. */
 export async function loginUserFromFirestore(
   username: string,
   password: string
 ): Promise<AuthResult> {
+  if (!username?.trim()) {
+    return { success: false, error: 'لطفاً نام کاربری را وارد کنید.' };
+  }
+
+  const normalizedUsername = username.trim().toLowerCase();
   try {
-    if (!username) {
-      return {
-        success: false,
-        error: 'لطفاً نام کاربری را وارد کنید.'
+    const credential = await signInWithEmailAndPassword(
+      auth,
+      usernameToAuthEmail(normalizedUsername),
+      password
+    );
+    const existingProfile = await getUserProfileById(credential.user.uid);
+    if (existingProfile) {
+      const nowIso = new Date().toISOString();
+      const updatedUser = {
+        ...existingProfile,
+        lastLoginAt: nowIso,
+        loginCount: (existingProfile.loginCount || 0) + 1
       };
-    }
-    const normalizedUsername = String(username).trim().toLowerCase();
-
-    // Find username mapping or query user directly
-    const usersCol = collection(db, 'users');
-    const q = query(usersCol, where('username', '==', normalizedUsername));
-    const querySnap = await getDocs(q);
-
-    if (querySnap.empty) {
-      return {
-        success: false,
-        error: 'کاربری با این نام کاربری در دیتابیس ثبت نشده است.'
-      };
-    }
-
-    const userDoc = querySnap.docs[0];
-    const user = userDoc.data() as UserAccount;
-
-    if (user.password !== password) {
-      return {
-        success: false,
-        error: 'رمز ورود وارد شده نادرست است.'
-      };
+      await updateDoc(doc(db, 'users', credential.user.uid), {
+        lastLoginAt: nowIso,
+        loginCount: updatedUser.loginCount
+      });
+      return { success: true, user: updatedUser };
     }
 
-    // Update last login timestamp in Firestore
-    const nowIso = new Date().toISOString();
-    const updatedUser: UserAccount = {
-      ...user,
-      lastLoginAt: nowIso,
-      loginCount: (user.loginCount || 0) + 1
-    };
+    return { success: false, error: 'پروفایل کاربر پیدا نشد.' };
+  } catch (authError: unknown) {
+    const authCode = (authError as { code?: string })?.code || '';
+    if (authCode !== 'auth/user-not-found') {
+      return { success: false, error: readableAuthError(authError) };
+    }
 
-    await updateDoc(doc(db, 'users', user.id), {
-      lastLoginAt: nowIso,
-      loginCount: updatedUser.loginCount
-    });
+    // One-time compatibility path for accounts created before Firebase Auth migration.
+    try {
+      const usersQuery = query(collection(db, 'users'), where('username', '==', normalizedUsername));
+      const snapshot = await getDocs(usersQuery);
+      if (snapshot.empty) return { success: false, error: 'کاربری با این نام کاربری پیدا نشد.' };
 
-    return { success: true, user: updatedUser };
-  } catch (err: unknown) {
-    console.error('Login error in Firestore:', err);
-    return {
-      success: false,
-      error: 'خطا در برقراری ارتباط با دیتابیس. لطفاً اتصال اینترنت خود را بررسی کنید.'
-    };
+      const legacyDoc = snapshot.docs[0];
+      const legacyUser = legacyDoc.data() as UserAccount;
+      if (!legacyUser.password || legacyUser.password !== password) {
+        return { success: false, error: 'نام کاربری یا رمز ورود نادرست است.' };
+      }
+
+      const migratedUser = await migrateLegacyUser(legacyDoc.id, legacyUser, password);
+      return { success: true, user: migratedUser, migrated: true };
+    } catch (migrationError: unknown) {
+      console.error('Legacy auth migration error:', migrationError);
+      return { success: false, error: readableAuthError(migrationError) };
+    }
   }
 }
 
-/**
- * Get all registered users from Firestore database.
- */
+export async function logoutUser(): Promise<void> {
+  await signOut(auth);
+}
+
+export async function restoreAuthenticatedUser(): Promise<UserAccount | null> {
+  if (!auth.currentUser) return null;
+  return getUserProfileById(auth.currentUser.uid);
+}
+
+export async function changeAuthenticatedPassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const currentUser = auth.currentUser;
+    if (!currentUser || !currentUser.email) {
+      return { success: false, error: 'نشست کاربر معتبر نیست.' };
+    }
+    if (newPassword.length < 6) {
+      return { success: false, error: 'رمز ورود جدید باید حداقل ۶ کاراکتر باشد.' };
+    }
+    const credential = EmailAuthProvider.credential(currentUser.email, currentPassword);
+    await reauthenticateWithCredential(currentUser, credential);
+    await updatePassword(currentUser, newPassword);
+    return { success: true };
+  } catch (error: unknown) {
+    return { success: false, error: readableAuthError(error) };
+  }
+}
+
+/** Admin-only legacy compatibility helper. This will be removed after the admin migration. */
 export async function fetchAllUsersFromFirestore(): Promise<UserAccount[]> {
   try {
-    const usersCol = collection(db, 'users');
-    const snap = await getDocs(usersCol);
-    const usersList: UserAccount[] = [];
-    snap.forEach(docSnap => {
-      usersList.push(docSnap.data() as UserAccount);
-    });
-    return usersList;
-  } catch (err) {
-    console.error('Fetch users error:', err);
+    const snapshot = await getDocs(collection(db, 'users'));
+    return snapshot.docs.map(item => publicUser(item.data(), item.id));
+  } catch (error) {
+    console.error('Fetch users error:', error);
     return [];
   }
 }
 
-/**
- * Sync user's activities & goals with Firestore.
- */
 export async function saveUserDataToFirestore(
   userId: string,
   activities: Activity[],
@@ -192,39 +259,30 @@ export async function saveUserDataToFirestore(
   categories: string[]
 ) {
   try {
-    const userDocRef = doc(db, 'users', userId);
-    await setDoc(
-      userDocRef,
-      {
-        activitiesData: JSON.stringify(activities),
-        goalsData: JSON.stringify(goals),
-        categoriesData: JSON.stringify(categories),
-        lastSyncedAt: new Date().toISOString()
-      },
-      { merge: true }
-    );
-  } catch (err) {
-    console.error('Error saving user data to Firestore:', err);
+    await setDoc(doc(db, 'users', userId), {
+      activitiesData: JSON.stringify(activities),
+      goalsData: JSON.stringify(goals),
+      categoriesData: JSON.stringify(categories),
+      lastSyncedAt: new Date().toISOString()
+    }, { merge: true });
+  } catch (error) {
+    console.error('Error saving user data to Firestore:', error);
   }
 }
 
-/**
- * Load user's activities & goals from Firestore.
- */
 export async function loadUserDataFromFirestore(userId: string) {
   try {
-    const userDocRef = doc(db, 'users', userId);
-    const snap = await getDoc(userDocRef);
-    if (snap.exists()) {
-      const data = snap.data();
+    const snapshot = await getDoc(doc(db, 'users', userId));
+    if (snapshot.exists()) {
+      const data = snapshot.data();
       return {
         activities: data.activitiesData ? JSON.parse(data.activitiesData) : null,
         goals: data.goalsData ? JSON.parse(data.goalsData) : null,
         categories: data.categoriesData ? JSON.parse(data.categoriesData) : null
       };
     }
-  } catch (err) {
-    console.error('Error loading user data from Firestore:', err);
+  } catch (error) {
+    console.error('Error loading user data from Firestore:', error);
   }
   return null;
 }

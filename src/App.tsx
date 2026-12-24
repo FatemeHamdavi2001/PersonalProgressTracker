@@ -66,6 +66,9 @@ import {
   registerUserInFirestore,
   loginUserFromFirestore,
   fetchAllUsersFromFirestore,
+  logoutUser,
+  changeAuthenticatedPassword,
+  restoreAuthenticatedUser,
   saveUserDataToFirestore,
   loadUserDataFromFirestore
 } from './services/userService';
@@ -185,20 +188,10 @@ export default function App() {
   });
 
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
-    const activeUsername = sessionStorage.getItem('progress_active_username') || localStorage.getItem('progress_active_username');
-    if (!activeUsername) return null;
-    const savedList = localStorage.getItem('progress_users_list');
-    let list = [];
-    if (savedList) {
-      try { list = JSON.parse(savedList); } catch {}
-    }
-    return list.find(u => u && u.username && typeof u.username === 'string' && u.username.toLowerCase() === activeUsername.toLowerCase()) || null;
+    return null;
   });
 
-  const [isUnlocked, setIsUnlocked] = useState<boolean>(() => {
-    const sessionUnlocked = sessionStorage.getItem('progress_unlocked');
-    return sessionUnlocked === 'true' && currentUser !== null;
-  });
+  const [isUnlocked, setIsUnlocked] = useState(false);
 
   // Auth Forms State
   const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
@@ -236,7 +229,7 @@ export default function App() {
         .then(res => res.json())
         .then(data => {
           if (data.hasCustomKey) {
-            setAdminApiKeyStatus(`کلید ثبت شده: ${data.maskedKey}`);
+            setAdminApiKeyStatus(data.source === 'environment' ? 'کلید از تنظیمات امن سرور فعال است.' : 'کلید ثبت‌شده در تنظیمات سرور فعال است.');
           } else {
             setAdminApiKeyStatus('هیچ کلید اختصاصی ثبت نشده است.');
           }
@@ -323,26 +316,22 @@ export default function App() {
     title: ''
   });
 
-  // Load users from Firestore on mount
+  // Restore only a real Firebase Auth session. Local storage is never trusted for access control.
   useEffect(() => {
-    fetchAllUsersFromFirestore().then(remoteUsers => {
-      if (remoteUsers && remoteUsers.length > 0) {
-        setUsers(prev => {
-          const merged = [...remoteUsers];
-          prev.forEach(p => {
-            if (p && p.username && !merged.some(m => m && m.username && m.username.toLowerCase() === p.username.toLowerCase())) {
-              merged.push(p);
-            }
-          });
-          return merged;
-        });
-      }
+    restoreAuthenticatedUser().then(restoredUser => {
+      if (!restoredUser) return;
+      setCurrentUser(restoredUser);
+      setUsers(prev => [...prev.filter(user => user.id !== restoredUser.id), restoredUser]);
+      setIsUnlocked(true);
+      sessionStorage.setItem('progress_active_username', restoredUser.username);
+      sessionStorage.setItem('progress_unlocked', 'true');
     });
   }, []);
 
-  // Save users list
+  // Keep only safe profile metadata in the local cache; never persist legacy passwords.
   useEffect(() => {
-    localStorage.setItem('progress_users_list', JSON.stringify(users));
+    const safeUsers = users.map(({ password: _password, ...safeUser }) => safeUser);
+    localStorage.setItem('progress_users_list', JSON.stringify(safeUsers));
   }, [users]);
 
   // Load activities & goals whenever active currentUser changes
@@ -429,35 +418,7 @@ export default function App() {
         return;
       }
 
-      // If Firestore lookup failed or offline fallback, try local users list
-      const target = users.find(u => u && u.username && u.username.toLowerCase() === loginUsername.trim().toLowerCase());
-      if (!target) {
-        setAuthError(res.error || 'کاربری با این نام کاربری پیدا نشد.');
-        return;
-      }
-      if (target.password !== loginPassword) {
-        setAuthError('رمز ورود اشتباه است.');
-        return;
-      }
-
-      const nowIso = new Date().toISOString();
-      const updatedTarget: UserAccount = {
-        ...target,
-        lastLoginAt: nowIso,
-        loginCount: (target.loginCount || 0) + 1,
-        role: (target.username && target.username.toLowerCase() === 'admin') ? 'admin' : (target.role || 'user')
-      };
-
-      const updatedUsers = users.map(u => u.id === target.id ? updatedTarget : u);
-      setUsers(updatedUsers);
-      setCurrentUser(updatedTarget);
-      setIsUnlocked(true);
-      sessionStorage.setItem('progress_active_username', updatedTarget.username);
-      localStorage.setItem('progress_active_username', updatedTarget.username);
-      sessionStorage.setItem('progress_unlocked', 'true');
-      setLoginPassword('');
-
-      logAuditEvent(updatedTarget.username, updatedTarget.displayName, 'login');
+      setAuthError(res.error || 'ورود انجام نشد.');
     } finally {
       setIsAuthLoading(false);
     }
@@ -478,8 +439,8 @@ export default function App() {
       return;
     }
 
-    if (regPassword.length < 4) {
-      setAuthError('رمز ورود باید حداقل ۴ کاراکتر باشد.');
+    if (regPassword.length < 6) {
+      setAuthError('رمز ورود باید حداقل ۶ کاراکتر باشد.');
       return;
     }
 
@@ -532,9 +493,14 @@ export default function App() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     if (currentUser) {
       logAuditEvent(currentUser.username, currentUser.displayName, 'logout');
+    }
+    try {
+      await logoutUser();
+    } catch {
+      // Clear the local session even if the network is unavailable.
     }
     setCurrentUser(null);
     setIsUnlocked(false);
@@ -567,17 +533,12 @@ export default function App() {
     setTimeout(() => setProfileMsg(null), 2500);
   };
 
-  const handleChangeProfilePassword = (e: React.FormEvent) => {
+  const handleChangeProfilePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser) return;
 
-    if (currentUser.password !== profileOldPassword) {
-      setProfileMsg({ text: 'رمز عبور فعلی نادرست است.', type: 'error' });
-      return;
-    }
-
-    if (profileNewPassword.length < 4) {
-      setProfileMsg({ text: 'رمز عبور جدید باید حداقل ۴ کاراکتر باشد.', type: 'error' });
+    if (profileNewPassword.length < 6) {
+      setProfileMsg({ text: 'رمز عبور جدید باید حداقل ۶ کاراکتر باشد.', type: 'error' });
       return;
     }
 
@@ -586,10 +547,13 @@ export default function App() {
       return;
     }
 
-    const updated: UserAccount = {
-      ...currentUser,
-      password: profileNewPassword
-    };
+    const passwordResult = await changeAuthenticatedPassword(profileOldPassword, profileNewPassword);
+    if (!passwordResult.success) {
+      setProfileMsg({ text: passwordResult.error || 'تغییر رمز عبور انجام نشد.', type: 'error' });
+      return;
+    }
+
+    const updated: UserAccount = { ...currentUser, password: undefined };
 
     const updatedUsers = users.map(u => u.id === currentUser.id ? updated : u);
     setUsers(updatedUsers);

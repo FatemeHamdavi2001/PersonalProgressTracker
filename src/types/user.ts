@@ -2,7 +2,8 @@ export interface UserAccount {
   id: string;
   username: string; // unique lowercase, e.g. "nazanin", "ali"
   displayName: string; // e.g. "نازنین", "علی"
-  password: string; // e.g. "1234"
+  /** Legacy-only field. New accounts are authenticated by Firebase Auth. */
+  password?: string;
   avatarColor: string; // color identifier e.g. "teal", "blue", "purple", "emerald", "amber", "rose"
   createdAt: string;
   lastLoginAt?: string;

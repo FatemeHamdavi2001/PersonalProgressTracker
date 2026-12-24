@@ -1,4 +1,5 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
 import { initializeFirestore, persistentLocalCache, getFirestore, setLogLevel } from 'firebase/firestore';
 
 // Silence non-error info logs from Firestore
@@ -29,4 +30,5 @@ try {
 }
 
 export const db = firestoreDb;
+export const auth = getAuth(app);
 export default app;
