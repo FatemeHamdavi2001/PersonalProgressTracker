@@ -715,8 +715,8 @@ export default function App() {
         <main className="dashboard-main min-w-0 flex-1 space-y-6">
 
         {/* Top Bar Header */}
-        <header className="dashboard-header flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900/80 p-4 sm:p-5 rounded-[1.35rem] border border-slate-700/60 shadow-xl">
-          <div className="flex items-center gap-3">
+        <header className="dashboard-header flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-slate-900/80 p-4 sm:p-5 rounded-[1.35rem] border border-slate-700/60 shadow-xl">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setIsSidebarOpen(true)}
@@ -728,17 +728,20 @@ export default function App() {
             <div className={`w-10 h-10 rounded-xl ${activeTheme.badgeBg} border ${activeTheme.badgeBorder} flex items-center justify-center ${activeTheme.textPrimary} font-bold`}>
               <Sparkles className="w-5 h-5" />
             </div>
-            <div>
-              <h1 className="text-xl font-extrabold text-slate-100 font-sans">
+            <div className="min-w-0">
+              <p className={`mb-1 text-[10px] font-bold uppercase tracking-[0.24em] ${activeTheme.textPrimary}`}>
+                {lang === 'fa' ? 'داشبورد پیشرفت شخصی' : 'Personal progress dashboard'}
+              </p>
+              <h1 className="truncate text-xl font-black tracking-tight text-slate-100 font-sans">
                 {t.appName}
               </h1>
-              <p className="text-xs text-slate-400">
+              <p className="truncate text-xs text-slate-400">
                 {t.tagline}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="header-actions flex w-full items-center justify-start gap-2 flex-wrap lg:w-auto lg:justify-end">
             {/* Live Tehran Clock Widget */}
             <TehranClockWidget lang={lang} />
 
@@ -794,9 +797,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setIsAdminModalOpen(true)}
-                className="px-3 py-1.5 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                className={`px-3 py-1.5 ${activeTheme.badgeBg} ${activeTheme.textLight} border ${activeTheme.badgeBorder} rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors`}
               >
-                <Shield className="w-4 h-4 text-purple-400" />
+                <Shield className={`w-4 h-4 ${activeTheme.textPrimary}`} />
                 <span>{t.adminPanel}</span>
               </button>
             )}

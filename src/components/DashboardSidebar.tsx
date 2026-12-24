@@ -15,8 +15,8 @@ interface DashboardSidebarProps {
 }
 
 const navItems = [
-  { id: 'overview', icon: Home, fa: 'نمای کلی', en: 'Overview' },
-  { id: 'overview', icon: Compass, fa: 'تمرکز امروز', en: 'Today focus' },
+  { id: 'overview', target: 'overview', icon: Home, fa: 'نمای کلی', en: 'Overview' },
+  { id: 'focus', target: 'overview', icon: Compass, fa: 'تمرکز امروز', en: 'Today focus' },
   { id: 'goals', icon: Target, fa: 'اهداف', en: 'Goals' },
   { id: 'activities', icon: ListTodo, fa: 'فعالیت‌ها', en: 'Activities' },
   { id: 'insights', icon: BarChart3, fa: 'گزارش پیشرفت', en: 'Insights' }
@@ -53,13 +53,13 @@ export function DashboardSidebar({
       </div>
 
       <nav className="mt-6 space-y-1.5" aria-label={isFa ? 'ناوبری اصلی' : 'Main navigation'}>
-        {navItems.map(({ id, icon: Icon, fa, en }) => {
+        {navItems.map(({ id, target, icon: Icon, fa, en }) => {
           const isActive = activeSection === id || (id === 'overview' && activeSection === '');
           return (
             <button
               key={id}
               type="button"
-              onClick={() => onNavigate(id)}
+              onClick={() => onNavigate(target)}
               className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-bold transition-all cursor-pointer ${
                 isActive
                   ? `${activeTheme.badgeBg} ${activeTheme.textLight} border ${activeTheme.badgeBorder}`

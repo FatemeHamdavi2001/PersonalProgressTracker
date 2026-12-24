@@ -298,6 +298,24 @@ body .app-shell [class*="hover:bg-slate-800"]:hover {
   top: 1rem;
   z-index: 20;
   backdrop-filter: blur(18px);
+  background-image: linear-gradient(115deg, color-mix(in srgb, var(--app-surface) 96%, transparent), color-mix(in srgb, var(--app-surface-raised) 82%, transparent));
+  box-shadow: 0 18px 48px color-mix(in srgb, var(--app-bg) 42%, transparent);
+}
+
+.dashboard-header h1 {
+  letter-spacing: -0.035em;
+}
+
+.header-actions > button,
+.header-actions > [role='button'] {
+  min-height: 2.25rem;
+}
+
+@media (max-width: 1023px) {
+  .dashboard-header .header-actions {
+    border-top: 1px solid var(--app-border);
+    padding-top: 0.75rem;
+  }
 }
 
 .dashboard-section {
