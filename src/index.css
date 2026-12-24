@@ -339,6 +339,19 @@ body .app-shell [class*="hover:bg-slate-800"]:hover {
   justify-content: flex-end;
 }
 
+.goal-stats-strip {
+  border-bottom: 1px solid var(--app-border);
+  padding-bottom: 1.15rem;
+}
+
+.goal-stat-card {
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--app-surface-raised) 64%, transparent), transparent);
+}
+
+.empty-state {
+  background-image: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--app-surface-raised) 70%, transparent), transparent 62%);
+}
+
 .filter-pill {
   max-width: 100%;
   overflow-x: auto;
@@ -390,6 +403,15 @@ body .app-shell [class*="hover:bg-slate-800"]:hover {
 .activity-row:hover {
   background-color: color-mix(in srgb, var(--app-surface-raised) 82%, transparent) !important;
   border-color: color-mix(in srgb, var(--app-border) 75%, var(--app-text));
+}
+
+.activity-row.is-complete {
+  opacity: 0.68;
+}
+
+.activity-row.is-complete h4 {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--app-muted) 80%, transparent);
 }
 
 @media (max-width: 767px) {

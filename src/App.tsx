@@ -955,6 +955,21 @@ export default function App() {
                 <span>{t.addGoal}</span>
               </button>
             </div>
+            </div>
+
+          <div className="goal-stats-strip grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="goal-stat-card rounded-xl border border-slate-700/60 bg-slate-900/45 px-3 py-3">
+              <span className="text-[10px] uppercase tracking-[0.16em] text-slate-500">{lang === 'fa' ? 'کل اهداف' : 'Total goals'}</span>
+              <strong className={`mt-1 block text-xl font-black ${activeTheme.textPrimary}`}>{toPersianDigits(goals.length)}</strong>
+            </div>
+            <div className="goal-stat-card rounded-xl border border-slate-700/60 bg-slate-900/45 px-3 py-3">
+              <span className="text-[10px] uppercase tracking-[0.16em] text-slate-500">{lang === 'fa' ? 'در حال پیگیری' : 'In progress'}</span>
+              <strong className="mt-1 block text-xl font-black text-emerald-400">{toPersianDigits(goals.filter(goal => getGoalTimeStatus(goal) === 'active').length)}</strong>
+            </div>
+            <div className="goal-stat-card rounded-xl border border-slate-700/60 bg-slate-900/45 px-3 py-3">
+              <span className="text-[10px] uppercase tracking-[0.16em] text-slate-500">{lang === 'fa' ? 'زمان ثبت‌شده' : 'Logged time'}</span>
+              <strong className="mt-1 block text-xl font-black text-slate-100">{toPersianDigits(Math.round(activities.reduce((sum, activity) => sum + Number(activity.duration || 0), 0) / 60))}<span className="mr-1 text-xs font-medium text-slate-400">{lang === 'fa' ? 'ساعت' : 'hrs'}</span></strong>
+            </div>
           </div>
 
           {/* Goal Deadlines Jalali Calendar Widget */}
@@ -967,8 +982,13 @@ export default function App() {
 
           {/* Goals Grid Cards */}
           {filteredAndSortedGoals.length === 0 ? (
-            <div className="text-center py-12 text-slate-400 text-xs">
-              {t.noGoals}
+            <div className="empty-state rounded-2xl border border-dashed border-slate-700/80 py-12 px-4 text-center text-slate-400 text-xs">
+              <Target className={`mx-auto mb-3 h-8 w-8 ${activeTheme.textPrimary} opacity-80`} />
+              <p className="font-bold text-slate-300">{t.noGoals}</p>
+              <p className="mt-1 text-[11px] text-slate-500">{lang === 'fa' ? 'یک هدف کوچک شروع کن و مسیرت را قابل مشاهده کن.' : 'Start with one small goal and make your progress visible.'}</p>
+              <button type="button" onClick={handleOpenNewGoalModal} className={`mt-4 rounded-lg px-3 py-2 text-[11px] font-bold ${activeTheme.btnPrimary} cursor-pointer`}>
+                {t.addGoal}
+              </button>
             </div>
           ) : (
             <div className="goals-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1256,10 +1276,13 @@ export default function App() {
           {/* Activities List Table */}
           <div className="activity-list-panel lg:col-span-7 bg-slate-800/50 rounded-2xl p-5 sm:p-6 border border-slate-700/60 shadow-xl space-y-4">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-              <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
-                <Clock className={`w-5 h-5 ${activeTheme.textPrimary}`} />
-                <span>{t.activities}</span>
-              </h2>
+              <div>
+                <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
+                  <Clock className={`w-5 h-5 ${activeTheme.textPrimary}`} />
+                  <span>{t.activities}</span>
+                </h2>
+                <p className="mt-1 text-[11px] text-slate-500">{lang === 'fa' ? 'ردپای کوچک تلاش‌های روزانه‌ات' : 'A quiet record of your daily effort'}</p>
+              </div>
 
               <div className="flex items-center gap-2">
                 {/* Sort Order Selector */}
@@ -1294,14 +1317,16 @@ export default function App() {
 
             <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
               {sortedActivities.length === 0 ? (
-                <div className="text-center py-12 text-slate-400 text-xs">
-                  {t.noActivities}
+                <div className="empty-state rounded-2xl border border-dashed border-slate-700/80 py-12 px-4 text-center text-slate-400 text-xs">
+                  <Clock className={`mx-auto mb-3 h-8 w-8 ${activeTheme.textPrimary} opacity-80`} />
+                  <p className="font-bold text-slate-300">{t.noActivities}</p>
+                  <p className="mt-1 text-[11px] text-slate-500">{lang === 'fa' ? 'اولین فعالیتت را ثبت کن تا مسیر پیشرفت شکل بگیرد.' : 'Log your first activity to start shaping the journey.'}</p>
                 </div>
               ) : (
                 sortedActivities.map(act => (
                   <div
                     key={act.id}
-                    className="activity-row p-3 bg-slate-900/80 rounded-xl border border-slate-700/70 flex items-center justify-between text-xs gap-3 shadow-xs"
+                    className={`activity-row p-3 bg-slate-900/80 rounded-xl border border-slate-700/70 flex items-center justify-between text-xs gap-3 shadow-xs ${act.done ? 'is-complete' : ''}`}
                   >
                     <input
   type="checkbox"
