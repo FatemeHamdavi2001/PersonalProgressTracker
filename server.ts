@@ -157,7 +157,8 @@ expressApp.post('/api/chat', async (req, res) => {
   }
 });
 
-const distPath = path.join(__dirname, 'dist');
+const runtimeDir = typeof __dirname !== 'undefined' ? __dirname : process.cwd();
+const distPath = path.join(runtimeDir, 'dist');
 expressApp.use(express.static(distPath));
 expressApp.get('*', (req, res) => res.sendFile(path.join(distPath, 'index.html')));
 

@@ -9,7 +9,7 @@
     "start": "node dist/server.cjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "test": "node --import tsx --test src/services/authErrors.test.ts",
+    "test": "node --import tsx --test src/services/*.test.ts",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
