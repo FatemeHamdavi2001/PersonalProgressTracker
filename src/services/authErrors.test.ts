@@ -43,6 +43,10 @@ describe('readableFirebaseError', () => {
       'مرورگر پنجره ورود Google را مسدود کرد. اجازه pop-up را برای این دامنه فعال کنید.'
     );
     assert.equal(
+      readableFirebaseError({ code: 'auth/google-popup-timeout' }),
+      'پنجره ورود Google پاسخی نداد. pop-up را ببندید و دوباره تلاش کنید.'
+    );
+    assert.equal(
       readableFirebaseError({ code: 'auth/account-exists-with-different-credential' }),
       'برای این ایمیل قبلاً حساب دیگری وجود دارد. با روش ورود قبلی وارد شوید.'
     );
@@ -60,6 +64,14 @@ describe('readableFirebaseError', () => {
     assert.equal(
       readableFirebaseError({ code: 'resource-exhausted' }),
       'ظرفیت موقت سرویس تکمیل شده است. لطفاً بعداً دوباره تلاش کنید.'
+    );
+    assert.equal(
+      readableFirebaseError({ code: 'app/google-profile-sync-timeout' }),
+      'ورود Google انجام شد، اما همگام‌سازی پروفایل زمان‌بر شد. لطفاً دوباره تلاش کنید.'
+    );
+    assert.equal(
+      readableFirebaseError({ code: 'app/google-profile-sync-failed' }),
+      'حساب Google ساخته شد، اما ذخیره پروفایل انجام نشد. اتصال و دسترسی Firestore باید بررسی شود.'
     );
   });
 

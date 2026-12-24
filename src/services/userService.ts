@@ -33,6 +33,29 @@ export interface AuthResult {
 }
 
 const AUTH_EMAIL_DOMAIN = 'auth.personalprogresstracker.local';
+const GOOGLE_POPUP_TIMEOUT_MS = 30_000;
+const GOOGLE_PROFILE_SYNC_TIMEOUT_MS = 15_000;
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, code: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      const error = new Error('Operation timed out');
+      Object.assign(error, { code });
+      reject(error);
+    }, timeoutMs);
+
+    promise.then(
+      value => {
+        clearTimeout(timeout);
+        resolve(value);
+      },
+      error => {
+        clearTimeout(timeout);
+        reject(error);
+      }
+    );
+  });
+}
 
 function usernameToAuthEmail(username: string): string {
   return `${username.trim().toLowerCase()}@${AUTH_EMAIL_DOMAIN}`;
@@ -221,11 +244,21 @@ export async function loginUserFromFirestore(
 
 /** Authenticate with Google and create a least-privilege Firestore profile on first sign-in. */
 export async function loginWithGoogle(): Promise<AuthResult> {
+  let stage = 'popup';
   try {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
-    const credential = await signInWithPopup(auth, provider);
-    const existingProfile = await getUserProfileById(credential.user.uid);
+    const credential = await withTimeout(
+      signInWithPopup(auth, provider),
+      GOOGLE_POPUP_TIMEOUT_MS,
+      'auth/google-popup-timeout'
+    );
+    stage = 'profile-read';
+    const existingProfile = await withTimeout(
+      getUserProfileById(credential.user.uid),
+      GOOGLE_PROFILE_SYNC_TIMEOUT_MS,
+      'app/google-profile-sync-timeout'
+    );
     const nowIso = new Date().toISOString();
 
     if (existingProfile) {
@@ -234,13 +267,15 @@ export async function loginWithGoogle(): Promise<AuthResult> {
         lastLoginAt: nowIso,
         loginCount: (existingProfile.loginCount || 0) + 1
       };
-      await updateDoc(doc(db, 'users', credential.user.uid), {
+      stage = 'profile-write';
+      await withTimeout(updateDoc(doc(db, 'users', credential.user.uid), {
         lastLoginAt: nowIso,
         loginCount: updatedUser.loginCount
-      });
+      }), GOOGLE_PROFILE_SYNC_TIMEOUT_MS, 'app/google-profile-sync-timeout');
       return { success: true, user: updatedUser };
     }
 
+    stage = 'username-read';
     const username = await findAvailableGoogleUsername(credential.user.email, credential.user.uid);
     const displayName = credential.user.displayName?.trim()
       || credential.user.email?.split('@')[0]
@@ -256,6 +291,7 @@ export async function loginWithGoogle(): Promise<AuthResult> {
       role: 'user'
     };
 
+    stage = 'profile-write';
     const batch = writeBatch(db);
     batch.set(doc(db, 'usernames', username), {
       uid: credential.user.uid,
@@ -267,11 +303,15 @@ export async function loginWithGoogle(): Promise<AuthResult> {
       authUid: credential.user.uid,
       authProvider: 'google'
     });
-    await batch.commit();
+    await withTimeout(batch.commit(), GOOGLE_PROFILE_SYNC_TIMEOUT_MS, 'app/google-profile-sync-timeout');
 
     return { success: true, user: safeUser };
   } catch (error: unknown) {
-    console.error('Google authentication error:', error);
+    const errorCode = (error as { code?: string })?.code || 'unknown';
+    console.error('Google authentication error:', { stage, code: errorCode });
+    if (stage !== 'popup' && !errorCode.startsWith('auth/')) {
+      return { success: false, error: readableFirebaseError({ code: errorCode === 'app/google-profile-sync-timeout' ? errorCode : 'app/google-profile-sync-failed' }) };
+    }
     return { success: false, error: readableFirebaseError(error) };
   }
 }

@@ -20,6 +20,8 @@ export function readableFirebaseError(error: unknown): string {
       return 'پنجره ورود Google بسته شد. برای ادامه دوباره تلاش کنید.';
     case 'auth/popup-blocked':
       return 'مرورگر پنجره ورود Google را مسدود کرد. اجازه pop-up را برای این دامنه فعال کنید.';
+    case 'auth/google-popup-timeout':
+      return 'پنجره ورود Google پاسخی نداد. pop-up را ببندید و دوباره تلاش کنید.';
     case 'auth/account-exists-with-different-credential':
       return 'برای این ایمیل قبلاً حساب دیگری وجود دارد. با روش ورود قبلی وارد شوید.';
     case 'auth/network-request-failed':
@@ -32,6 +34,10 @@ export function readableFirebaseError(error: unknown): string {
       return 'پیکربندی دیتابیس کامل نیست. لطفاً کمی بعد دوباره تلاش کنید.';
     case 'resource-exhausted':
       return 'ظرفیت موقت سرویس تکمیل شده است. لطفاً بعداً دوباره تلاش کنید.';
+    case 'app/google-profile-sync-timeout':
+      return 'ورود Google انجام شد، اما همگام‌سازی پروفایل زمان‌بر شد. لطفاً دوباره تلاش کنید.';
+    case 'app/google-profile-sync-failed':
+      return 'حساب Google ساخته شد، اما ذخیره پروفایل انجام نشد. اتصال و دسترسی Firestore باید بررسی شود.';
     case 'auth/invalid-api-key':
     case 'auth/app-not-authorized':
     case 'auth/unauthorized-domain':
