@@ -71,6 +71,7 @@ import { useAiChat } from './hooks/useAiChat';
 import { AdminPanelModal } from './components/AdminPanelModal';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { DashboardSidebar } from './components/DashboardSidebar';
+import { AuthErrorAlert } from './components/AuthErrorAlert';
 
 // Preset Colors for Custom Goals
 const PRESET_GOAL_COLORS = [
@@ -535,9 +536,11 @@ export default function App() {
           </div>
 
           {authError && (
-            <div className="mb-4 bg-red-500/10 border border-red-500/30 text-red-400 text-xs p-3 rounded-xl font-medium">
-              {authError}
-            </div>
+            <AuthErrorAlert
+              message={authError}
+              lang={lang}
+              onDismiss={() => setAuthError('')}
+            />
           )}
 
           {/* LOGIN FORM */}
