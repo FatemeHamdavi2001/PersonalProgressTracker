@@ -1,0 +1,52 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isUserOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function hasAdminRole() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /usernames/{username} {
+      // Public point lookup is required for username availability checks.
+      // Collection listing remains restricted to admins.
+      allow get: if true;
+      allow list: if hasAdminRole();
+
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username;
+
+      allow update, delete: if hasAdminRole();
+    }
+
+    match /users/{userId} {
+      allow get: if isUserOwner(userId) || hasAdminRole();
+      allow list: if hasAdminRole();
+
+      // A client-created profile can never self-assign admin privileges.
+      // Existing admin data remains manageable only by an existing admin.
+      allow create: if isUserOwner(userId)
+        && request.resource.data.authUid == request.auth.uid
+        && request.resource.data.role == 'user';
+
+      // Owners may update progress/profile fields, but cannot change identity or role.
+      allow update: if hasAdminRole()
+        || (isUserOwner(userId)
+          && request.resource.data.authUid == resource.data.authUid
+          && request.resource.data.username == resource.data.username
+          && request.resource.data.role == resource.data.role);
+
+      allow delete: if hasAdminRole();
+    }
+  }
+}
