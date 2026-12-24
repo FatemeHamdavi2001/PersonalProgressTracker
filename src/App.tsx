@@ -133,7 +133,7 @@ export default function App() {
   // Color Theme Accent State (#9, Issue #2)
   const [themeKey, setThemeKey] = useState<ColorThemeKey>(() => {
     const saved = localStorage.getItem('progress_app_theme') as ColorThemeKey;
-    return saved && COLOR_THEMES[saved] ? saved : 'teal';
+    return saved && COLOR_THEMES[saved] ? saved : 'amberNoir';
   });
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
 
@@ -141,7 +141,7 @@ export default function App() {
     localStorage.setItem('progress_app_theme', themeKey);
   }, [themeKey]);
 
-  const activeTheme = COLOR_THEMES[themeKey] || COLOR_THEMES.teal;
+  const activeTheme = COLOR_THEMES[themeKey] || COLOR_THEMES.amberNoir;
 
   const {
     users,
@@ -1632,6 +1632,8 @@ export default function App() {
                       className={`h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-all ${
                         themeKey === k ? 'ring-2 ring-white scale-105' : 'opacity-70 hover:opacity-100'
                       }`}
+                      aria-label={th.name}
+                      title={th.name}
                       style={{ backgroundColor: th.swatchBg || '#14B8A6' }}
                     />
                   ))}
