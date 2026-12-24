@@ -63,6 +63,8 @@ import { Language, translations } from './utils/translations';
 import { exportAuditLogsToExcel } from './utils/excel';
 import { useUserData } from './hooks/useUserData';
 import { useAuth } from './hooks/useAuth';
+import { useActivities } from './hooks/useActivities';
+import { useGoals } from './hooks/useGoals';
 
 // Preset Colors for Custom Goals
 const PRESET_GOAL_COLORS = [
@@ -393,388 +395,96 @@ export default function App() {
   // Today's Date (Tehran Timezone)
   const todayIso = getTehranTodayIso();
 
-  // Pomodoro Activity Logger
-  const handleLogPomodoroActivity = (title: string, durationMins: number, category: string, goalId?: string) => {
-    const newAct: Activity = {
-      id: `act-pomo-${Date.now()}`,
-      title,
-      duration: durationMins,
-      date: todayIso,
-      jalaliDate: formatDisplayDate(todayIso, 'fa'),
-      description: 'ثبت خودکار از طریق ساعت پومودورو',
-      goalId,
-      category: category || 'عمومی'
-    };
-    setActivities(prev => [newAct, ...prev]);
-    setShowSuccessToast(true);
-    setTimeout(() => setShowSuccessToast(false), 3000);
-  };
+  const {
+    editingActivityId,
+    actTitle,
+    setActTitle,
+    actDuration,
+    setActDuration,
+    actGoalId,
+    setActGoalId,
+    actCategory,
+    setActCategory,
+    actDate,
+    setActDate,
+    actDescription,
+    setActDescription,
+    showSuccessToast,
+    addToChecklist,
+    setAddToChecklist,
+    activitySortOrder,
+    setActivitySortOrder,
+    sortedActivities,
+    totalLoggedMinutes,
+    handleStartEditActivity,
+    handleCancelEditActivity,
+    handleAddOrUpdateActivity,
+    handleLogPomodoroActivity,
+    handleToggleActivityDone
+  } = useActivities({ activities, setActivities, currentUser, todayIso });
 
-  // Activity Form & Edit State
-  const [editingActivityId, setEditingActivityId] = useState<string | null>(null);
-  const [actTitle, setActTitle] = useState('');
-  const [actDuration, setActDuration] = useState<number | ''>('');
-  const [actGoalId, setActGoalId] = useState<string>('');
-  const [actCategory, setActCategory] = useState<string>('عمومی');
-  const [actDate, setActDate] = useState(todayIso);
-  const [actDescription, setActDescription] = useState('');
-  const [showSuccessToast, setShowSuccessToast] = useState(false);
-  const [addToChecklist, setAddToChecklist] = useState(false);
+  const {
+    selectedGoalTierFilter,
+    setSelectedGoalTierFilter,
+    selectedGoalTimeFilter,
+    setSelectedGoalTimeFilter,
+    editingGoalId,
+    isGoalModalOpen,
+    setIsGoalModalOpen,
+    newGoalTitle,
+    setNewGoalTitle,
+    newGoalTargetType,
+    setNewGoalTargetType,
+    newGoalTargetHours,
+    setNewGoalTargetHours,
+    newGoalTargetDays,
+    setNewGoalTargetDays,
+    newGoalDailyHours,
+    setNewGoalDailyHours,
+    newGoalTier,
+    setNewGoalTier,
+    newGoalStartDate,
+    setNewGoalStartDate,
+    newGoalDeadlineDate,
+    setNewGoalDeadlineDate,
+    newGoalTrackingMethod,
+    setNewGoalTrackingMethod,
+    newGoalColor,
+    setNewGoalColor,
+    newGoalCategory,
+    setNewGoalCategory,
+    newGoalSubTasks,
+    subTaskTitleInput,
+    setSubTaskTitleInput,
+    subTaskDayInput,
+    setSubTaskDayInput,
+    filteredAndSortedGoals,
+    handleOpenNewGoalModal,
+    handleStartEditGoal,
+    handleAddSubTaskToForm,
+    handleRemoveSubTaskFromForm,
+    handleAddOrUpdateGoal,
+    handleUpdateGoalColorDirectly,
+    handleToggleSubTask,
+    getGoalTimeStatus
+  } = useGoals({ goals, setGoals, todayIso });
 
-  // Search, Filter & Sort State
-  const [selectedGoalTierFilter, setSelectedGoalTierFilter] = useState<GoalTier | 'all'>('all');
-  const [selectedGoalTimeFilter, setSelectedGoalTimeFilter] = useState<'all' | 'active' | 'upcoming' | 'past'>('all');
-  const [activitySortOrder, setActivitySortOrder] = useState<'date_asc' | 'date_desc' | 'created'>('date_asc');
-
-  // Goal Modal & Edit State
-  const [editingGoalId, setEditingGoalId] = useState<string | null>(null);
-  const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
-  const [newGoalTitle, setNewGoalTitle] = useState('');
-  const [newGoalTargetType, setNewGoalTargetType] = useState<'hours' | 'days'>('hours');
-  const [newGoalTargetHours, setNewGoalTargetHours] = useState<number | ''>(50);
-  const [newGoalTargetDays, setNewGoalTargetDays] = useState<number | ''>(30);
-  const [newGoalDailyHours, setNewGoalDailyHours] = useState<number | ''>(2);
-  const [newGoalTier, setNewGoalTier] = useState<GoalTier>('monthly');
-  const [newGoalStartDate, setNewGoalStartDate] = useState(todayIso);
-  const [newGoalDeadlineDate, setNewGoalDeadlineDate] = useState('');
-  const [newGoalTrackingMethod, setNewGoalTrackingMethod] = useState<TrackingMethod>('hours_logged');
-  const [newGoalColor, setNewGoalColor] = useState('#06B6D4');
-  const [newGoalCategory, setNewGoalCategory] = useState('عمومی');
-
-  // Sub-task State during creation
-  const [newGoalSubTasks, setNewGoalSubTasks] = useState<GoalSubTask[]>([]);
-  const [subTaskTitleInput, setSubTaskTitleInput] = useState('');
-  const [subTaskDayInput, setSubTaskDayInput] = useState<number | ''>('');
-
-  const handleAddSubTaskToForm = () => {
-    if (!subTaskTitleInput.trim()) return;
-    const st: GoalSubTask = {
-      id: `st-${Date.now()}`,
-      title: subTaskTitleInput.trim(),
-      dayNumber: Number(subTaskDayInput) || undefined,
-      isCompleted: false
-    };
-    setNewGoalSubTasks(prev => [...prev, st]);
-    setSubTaskTitleInput('');
-    setSubTaskDayInput('');
-  };
-
-  const handleRemoveSubTaskFromForm = (id: string) => {
-    setNewGoalSubTasks(prev => prev.filter(st => st.id !== id));
-  };
-
-  // Start Editing Activity Handler
-  const handleStartEditActivity = (act: Activity) => {
-    setEditingActivityId(act.id);
-    setActTitle(act.title);
-    setActDuration(act.duration);
-    setActGoalId(act.goalId || '');
-    setActCategory(act.category || 'عمومی');
-    setActDate(act.date || todayIso);
-    setActDescription(act.description || '');
-  };
-
-  const handleCancelEditActivity = () => {
-    setEditingActivityId(null);
-    setActTitle('');
-    setActDuration('');
-    setActGoalId('');
-    setActCategory('عمومی');
-    setActDate(todayIso);
-    setActDescription('');
-  };
-
-  // Adding or Updating Activity Handler
-const handleAddOrUpdateActivity = (e: React.FormEvent) => {
-  e.preventDefault();
-  if (!actTitle.trim() || !actDuration || Number(actDuration) <= 0) return;
-
-  const durationNum = Number(actDuration);
-  const jalaliFormatted = formatDisplayDate(actDate || todayIso, 'fa');
-
-  if (editingActivityId) {
-    setActivities(prev => prev.map(a => {
-      if (a.id !== editingActivityId) return a;
-      return {
-        ...a,
-        title: actTitle.trim(),
-        duration: durationNum,
-        date: actDate,
-        jalaliDate: jalaliFormatted,
-        description: actDescription.trim(),
-        goalId: actGoalId || undefined,
-        category: actCategory
-      };
-    }));
-    setEditingActivityId(null);
-  } else {
-    const newActivity: Activity = {
-      id: `act-${Date.now()}`,
-      title: actTitle.trim(),
-      duration: durationNum,
-      date: actDate,
-      jalaliDate: jalaliFormatted,
-      description: actDescription.trim(),
-      goalId: actGoalId || undefined,
-      category: actCategory
-    };
-    setActivities(prev => [newActivity, ...prev]);
-
-    // ✅ اضافه به چک‌لیست روزانه
-    if (addToChecklist) {
-      const checklistKey = `daily_checklist_${currentUser.username.toLowerCase()}`;
-      const existing = JSON.parse(localStorage.getItem(checklistKey) || '[]');
-      const newItem = {
-        id: `check-${Date.now()}`,
-        text: actTitle.trim(),
-        done: false,
-        date: actDate,
-        goalId: actGoalId || undefined,
-        createdAt: new Date().toISOString()
-      };
-      localStorage.setItem(checklistKey, JSON.stringify([newItem, ...existing]));
-      window.dispatchEvent(new Event('checklistUpdated'));
-    }
-  }
-
-  // Reset form
-  setActTitle('');
-  setActDuration('');
-  setActGoalId('');
-  setActCategory('عمومی');
-  setActDate(todayIso);
-  setActDescription('');
-  setAddToChecklist(false);
-  setShowSuccessToast(true);
-  setTimeout(() => setShowSuccessToast(false), 3000);
-};
-
-  // Open New Goal Modal
-  const handleOpenNewGoalModal = () => {
-    setEditingGoalId(null);
-    setNewGoalTitle('');
-    setNewGoalTargetType('hours');
-    setNewGoalTargetHours(50);
-    setNewGoalTargetDays(30);
-    setNewGoalDailyHours(2);
-    setNewGoalTier('monthly');
-    setNewGoalStartDate(todayIso);
-    setNewGoalDeadlineDate('');
-    setNewGoalTrackingMethod('hours_logged');
-    setNewGoalColor('#06B6D4');
-    setNewGoalCategory('عمومی');
-    setNewGoalSubTasks([]);
-    setIsGoalModalOpen(true);
-  };
-
-  // Start Editing Goal Handler
-  const handleStartEditGoal = (goal: Goal) => {
-    setEditingGoalId(goal.id);
-    setNewGoalTitle(goal.title);
-    setNewGoalTargetType(goal.targetType || 'hours');
-    setNewGoalTargetHours(goal.targetHours || 50);
-    setNewGoalTargetDays(goal.targetDays || 30);
-    setNewGoalDailyHours(goal.dailyHours || 2);
-    setNewGoalTier(goal.tier || 'monthly');
-    setNewGoalStartDate(goal.startDate || todayIso);
-    setNewGoalDeadlineDate(goal.deadlineDate || '');
-    setNewGoalTrackingMethod(goal.trackingMethod || 'hours_logged');
-    setNewGoalColor(goal.color || '#06B6D4');
-    setNewGoalCategory(goal.category || 'عمومی');
-    setNewGoalSubTasks(goal.subTasks || []);
-    setIsGoalModalOpen(true);
-  };
-
-  // Direct Goal Color Update
-  const handleUpdateGoalColorDirectly = (goalId: string, color: string) => {
-    setGoals(prev => prev.map(g => g.id === goalId ? { ...g, color } : g));
-  };
-
-  // Adding or Updating Goal Handler
-  const handleAddOrUpdateGoal = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newGoalTitle.trim()) return;
-
-    const targetH = newGoalTargetType === 'hours'
-      ? Number(newGoalTargetHours || 50)
-      : Number(newGoalTargetDays || 30) * Number(newGoalDailyHours || 2);
-
-    if (editingGoalId) {
-      setGoals(prev => prev.map(g => {
-        if (g.id !== editingGoalId) return g;
-        return {
-          ...g,
-          title: newGoalTitle.trim(),
-          targetHours: targetH,
-          targetDays: newGoalTargetType === 'days' ? Number(newGoalTargetDays) : undefined,
-          dailyHours: newGoalTargetType === 'days' ? Number(newGoalDailyHours) : undefined,
-          targetType: newGoalTargetType,
-          tier: newGoalTier,
-          startDate: newGoalStartDate,
-          deadlineDate: newGoalDeadlineDate || undefined,
-          trackingMethod: newGoalTrackingMethod,
-          color: newGoalColor,
-          category: newGoalCategory,
-          subTasks: newGoalSubTasks
-        };
-      }));
-      setEditingGoalId(null);
-    } else {
-      const newGoal: Goal = {
-        id: `goal-${Date.now()}`,
-        title: newGoalTitle.trim(),
-        targetHours: targetH,
-        targetDays: newGoalTargetType === 'days' ? Number(newGoalTargetDays) : undefined,
-        dailyHours: newGoalTargetType === 'days' ? Number(newGoalDailyHours) : undefined,
-        targetType: newGoalTargetType,
-        tier: newGoalTier,
-        startDate: newGoalStartDate,
-        deadlineDate: newGoalDeadlineDate || undefined,
-        trackingMethod: newGoalTrackingMethod,
-        color: newGoalColor,
-        category: newGoalCategory,
-        subTasks: newGoalSubTasks,
-        currentHours: 0
-      };
-      setGoals(prev => [...prev, newGoal]);
-    }
-
-    setNewGoalTitle('');
-    setNewGoalSubTasks([]);
-    setIsGoalModalOpen(false);
-  };
-
-  // Toggle Goal Subtask completion
-  const handleToggleSubTask = (goalId: string, subTaskId: string) => {
-    setGoals(prev => prev.map(goal => {
-      if (goal.id !== goalId) return goal;
-      const updatedSt = (goal.subTasks || []).map(st =>
-        st.id === subTaskId ? { ...st, isCompleted: !st.isCompleted } : st
-      );
-      return { ...goal, subTasks: updatedSt };
-    }));
-  };
-
-  // Request Deletion Modal
   const requestDeleteActivity = (id: string, title: string) => {
-    setDeleteConfirmModal({
-      isOpen: true,
-      type: 'activity',
-      idOrName: id,
-      title: title || 'این فعالیت'
-    });
+    setDeleteConfirmModal({ isOpen: true, type: 'activity', idOrName: id, title: title || 'این فعالیت' });
   };
-  const handleToggleActivityDone = (activityId: string) => {
-  setActivities(prev => prev.map(act => {
-    if (act.id !== activityId) return act;
-    const newDone = !(act.done || false);
-    
-    if (newDone) {
-      const checklistKey = `daily_checklist_${currentUser.username.toLowerCase()}`;
-      const existing = JSON.parse(localStorage.getItem(checklistKey) || '[]');
-      const newItem = {
-        id: `check-${Date.now()}`,
-        text: act.title,
-        done: true,
-        date: act.date,
-        goalId: act.goalId,
-        createdAt: new Date().toISOString()
-      };
-      localStorage.setItem(checklistKey, JSON.stringify([newItem, ...existing]));
-      window.dispatchEvent(new Event('checklistUpdated'));
-    }
-    
-    return { ...act, done: newDone };
-  }));
-};
 
   const requestDeleteGoal = (id: string, title: string) => {
-    setDeleteConfirmModal({
-      isOpen: true,
-      type: 'goal',
-      idOrName: id,
-      title: title || 'این هدف'
-    });
+    setDeleteConfirmModal({ isOpen: true, type: 'goal', idOrName: id, title: title || 'این هدف' });
   };
 
   const handleConfirmDelete = () => {
     const { type, idOrName } = deleteConfirmModal;
     if (!idOrName) return;
-
-    if (type === 'activity') {
-      setActivities(prev => prev.filter(act => act.id !== idOrName));
-    } else if (type === 'goal') {
-      setGoals(prev => prev.filter(g => g.id !== idOrName));
-    } else if (type === 'category') {
-      handleDeleteCategory(idOrName);
-    }
-
-    setDeleteConfirmModal(prev => ({ ...prev, isOpen: false }));
+    if (type === 'activity') setActivities(previous => previous.filter(activity => activity.id !== idOrName));
+    if (type === 'goal') setGoals(previous => previous.filter(goal => goal.id !== idOrName));
+    if (type === 'category') handleDeleteCategory(idOrName);
+    setDeleteConfirmModal(previous => ({ ...previous, isOpen: false }));
   };
-
-  // Helper to determine Goal Time Status
-  const getGoalTimeStatus = (goal: Goal): 'active' | 'upcoming' | 'past' => {
-    const start = (goal.startDate || '').replace(/\//g, '-');
-    const dead = (goal.deadlineDate || goal.targetDate || '').replace(/\//g, '-');
-
-    if (dead && dead < todayIso) return 'past';
-    if (start && start > todayIso) return 'upcoming';
-    return 'active';
-  };
-
-  // Sorted Activities (Ascending by date: e.g. tomorrow before 2 days from now)
-  const sortedActivities = useMemo(() => {
-    const list = [...activities];
-    if (activitySortOrder === 'date_asc') {
-      list.sort((a, b) => {
-        const dA = a.date || '';
-        const dB = b.date || '';
-        if (dA !== dB) return dA.localeCompare(dB);
-        return b.id.localeCompare(a.id);
-      });
-    } else if (activitySortOrder === 'date_desc') {
-      list.sort((a, b) => {
-        const dA = a.date || '';
-        const dB = b.date || '';
-        if (dA !== dB) return dB.localeCompare(dA);
-        return b.id.localeCompare(a.id);
-      });
-    }
-    return list;
-  }, [activities, activitySortOrder]);
-
-  // Filtered and Chronologically Sorted Goals by Tier and Time Status
-  const filteredAndSortedGoals = useMemo(() => {
-    let list = [...goals];
-
-    // Filter by tier
-    if (selectedGoalTierFilter !== 'all') {
-      list = list.filter(g => g.tier === selectedGoalTierFilter);
-    }
-
-    // Filter by time status
-    if (selectedGoalTimeFilter !== 'all') {
-      list = list.filter(g => getGoalTimeStatus(g) === selectedGoalTimeFilter);
-    }
-
-    // Sort chronologically by start date, then deadline date
-    list.sort((a, b) => {
-      const startA = a.startDate ? a.startDate.replace(/\//g, '-') : '9999-99-99';
-      const startB = b.startDate ? b.startDate.replace(/\//g, '-') : '9999-99-99';
-      if (startA !== startB) return startA.localeCompare(startB);
-
-      const deadA = a.deadlineDate ? a.deadlineDate.replace(/\//g, '-') : (a.targetDate ? a.targetDate.replace(/\//g, '-') : '9999-99-99');
-      const deadB = b.deadlineDate ? b.deadlineDate.replace(/\//g, '-') : (b.targetDate ? b.targetDate.replace(/\//g, '-') : '9999-99-99');
-      return deadA.localeCompare(deadB);
-    });
-
-    return list;
-  }, [goals, selectedGoalTierFilter, selectedGoalTimeFilter, todayIso]);
-
-  // Total Minutes logged
-  const totalLoggedMinutes = useMemo(() => {
-    return activities.reduce((sum, a) => sum + Number(a.duration || 0), 0);
-  }, [activities]);
 
   // Auth Screen
   if (!isUnlocked || !currentUser) {
