@@ -14,8 +14,6 @@ import {
   ChevronLeft
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
 import { Activity, Goal } from '../types/tracker';
 import { ColorThemeConfig } from '../types/theme';
 import {
@@ -138,6 +136,10 @@ export const MonthlyReportPdfModal: React.FC<MonthlyReportPdfModalProps> = ({
     setIsGenerating(true);
 
     try {
+      const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
+        import('html2canvas'),
+        import('jspdf')
+      ]);
       const element = reportRef.current;
       const canvas = await html2canvas(element, {
         scale: 2,

@@ -414,7 +414,7 @@ body .app-shell [class*="hover:bg-slate-800"]:hover {
   text-decoration-color: color-mix(in srgb, var(--app-muted) 80%, transparent);
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .dashboard-frame {
     display: block;
   }

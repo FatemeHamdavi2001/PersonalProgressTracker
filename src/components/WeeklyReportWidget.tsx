@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { Suspense, useState, useMemo } from 'react';
 import {
   TrendingUp,
   Award,
@@ -21,7 +21,10 @@ import { Activity, Goal } from '../types/tracker';
 import { ColorThemeConfig } from '../types/theme';
 import { toPersianDigits, formatMinutesToHours, formatJalaliDate, getPersianDayName } from '../utils/jalali';
 import { Language, translations } from '../utils/translations';
-import { MonthlyReportPdfModal } from './MonthlyReportPdfModal';
+
+const MonthlyReportPdfModal = React.lazy(() => import('./MonthlyReportPdfModal').then(module => ({
+  default: module.MonthlyReportPdfModal
+})));
 
 interface WeeklyReportWidgetProps {
   activities: Activity[];
@@ -325,15 +328,19 @@ export const WeeklyReportWidget: React.FC<WeeklyReportWidgetProps> = ({
       </div>
 
       {/* Monthly PDF Report Modal */}
-      <MonthlyReportPdfModal
-        isOpen={isPdfModalOpen}
-        onClose={() => setIsPdfModalOpen(false)}
-        activities={activities}
-        goals={goals}
-        activeTheme={activeTheme}
-        userName={userName}
-        lang={lang}
-      />
+      {isPdfModalOpen && (
+        <Suspense fallback={null}>
+          <MonthlyReportPdfModal
+            isOpen
+            onClose={() => setIsPdfModalOpen(false)}
+            activities={activities}
+            goals={goals}
+            activeTheme={activeTheme}
+            userName={userName}
+            lang={lang}
+          />
+        </Suspense>
+      )}
     </motion.div>
   );
 };

@@ -98,21 +98,21 @@ export function DashboardSidebar({
 
   return (
     <>
-      <div className="hidden md:block">{content}</div>
+      <div className="hidden lg:block">{content}</div>
       <AnimatePresence>
         {isOpen && (
           <>
             <motion.button
               type="button"
               aria-label={isFa ? 'بستن منو' : 'Close menu'}
-              className="fixed inset-0 z-40 bg-black/50 md:hidden"
+              className="fixed inset-0 z-40 bg-black/50 lg:hidden"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={onClose}
             />
             <motion.div
-              className="fixed inset-y-0 start-0 z-50 p-3 md:hidden"
+              className="fixed inset-y-0 start-0 z-50 p-3 lg:hidden"
               initial={{ opacity: 0, x: isFa ? 24 : -24 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: isFa ? 24 : -24 }}

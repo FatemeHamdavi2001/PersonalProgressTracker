@@ -769,7 +769,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsSidebarOpen(true)}
-              className="rounded-xl border border-slate-700/60 bg-slate-800/70 p-2 text-slate-300 hover:text-slate-100 md:hidden cursor-pointer"
+              className="rounded-xl border border-slate-700/60 bg-slate-800/70 p-2 text-slate-300 hover:text-slate-100 lg:hidden cursor-pointer"
               aria-label={lang === 'fa' ? 'باز کردن منو' : 'Open menu'}
             >
               <Menu className="h-4 w-4" />
