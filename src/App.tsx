@@ -40,6 +40,7 @@ import {
   Globe,
   Sun,
   Moon,
+  Menu,
   MessageSquare,
   X,
   Send,
@@ -69,6 +70,7 @@ import { useCategories } from './hooks/useCategories';
 import { useAiChat } from './hooks/useAiChat';
 import { AdminPanelModal } from './components/AdminPanelModal';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
+import { DashboardSidebar } from './components/DashboardSidebar';
 
 // Preset Colors for Custom Goals
 const PRESET_GOAL_COLORS = [
@@ -136,6 +138,8 @@ export default function App() {
     return saved && COLOR_THEMES[saved] ? saved : 'amberNoir';
   });
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('overview');
 
   useEffect(() => {
     localStorage.setItem('progress_app_theme', themeKey);
@@ -446,6 +450,17 @@ export default function App() {
     setDeleteConfirmModal(previous => ({ ...previous, isOpen: false }));
   };
 
+  const handleNavigate = (sectionId: string) => {
+    setActiveSection(sectionId);
+    setIsSidebarOpen(false);
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleOpenThemeMenu = () => {
+    setIsSidebarOpen(false);
+    setIsThemeMenuOpen(true);
+  };
+
   // Auth Screen
   if (!isUnlocked || !currentUser) {
     return (
@@ -686,11 +701,30 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={isMobile ? 'always' : 'never'}>
       <div dir={lang === 'fa' ? 'rtl' : 'ltr'} className={`app-shell theme-${themeKey} bg-[#0F172A] text-slate-200 min-h-screen w-full p-4 sm:p-6 md:p-8 font-sans`}>
-      <div className="max-w-7xl mx-auto flex flex-col min-h-[calc(100vh-4rem)] gap-6">
+      <div className="dashboard-frame max-w-7xl mx-auto flex min-h-[calc(100vh-4rem)] items-start gap-6">
+        <DashboardSidebar
+          lang={lang}
+          activeSection={activeSection}
+          isOpen={isSidebarOpen}
+          activeTheme={activeTheme}
+          userName={currentUser.displayName}
+          onNavigate={handleNavigate}
+          onClose={() => setIsSidebarOpen(false)}
+          onOpenThemeMenu={handleOpenThemeMenu}
+        />
+        <main className="dashboard-main min-w-0 flex-1 space-y-6">
 
         {/* Top Bar Header */}
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900/95 p-4 rounded-2xl border border-slate-800 shadow-xl">
+        <header className="dashboard-header flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900/80 p-4 sm:p-5 rounded-[1.35rem] border border-slate-700/60 shadow-xl">
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setIsSidebarOpen(true)}
+              className="rounded-xl border border-slate-700/60 bg-slate-800/70 p-2 text-slate-300 hover:text-slate-100 md:hidden cursor-pointer"
+              aria-label={lang === 'fa' ? 'باز کردن منو' : 'Open menu'}
+            >
+              <Menu className="h-4 w-4" />
+            </button>
             <div className={`w-10 h-10 rounded-xl ${activeTheme.badgeBg} border ${activeTheme.badgeBorder} flex items-center justify-center ${activeTheme.textPrimary} font-bold`}>
               <Sparkles className="w-5 h-5" />
             </div>
@@ -779,16 +813,18 @@ export default function App() {
         </header>
 
         {/* SECTION 1: OVERALL PROGRESS & MOTIVATIONAL SUMMARY (#2, #12) */}
-        <ProgressSummaryWidget
-          activities={activities}
-          goals={goals}
-          activeTheme={activeTheme}
-          userName={currentUser.displayName}
-          lang={lang}
-        />
+        <section id="overview" className="dashboard-section scroll-mt-6">
+          <ProgressSummaryWidget
+            activities={activities}
+            goals={goals}
+            activeTheme={activeTheme}
+            userName={currentUser.displayName}
+            lang={lang}
+          />
+        </section>
 
         {/* SECTION 2: CHARTS, ANALYTICS & JALALI CALENDAR (#13, #19) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <section id="insights" className="dashboard-section grid grid-cols-1 lg:grid-cols-12 gap-6 scroll-mt-6">
           <div className="lg:col-span-7">
             <WeeklyReportWidget
               activities={activities}
@@ -807,10 +843,10 @@ export default function App() {
               onSelectDate={(isoDate) => setActDate(isoDate)}
             />
           </div>
-        </div>
+        </section>
 
         {/* SECTION 3: GOALS MANAGEMENT (#3, #5, #7, #8, #11, #16, #17) */}
-        <div className="bg-slate-800/50 rounded-2xl p-6 border border-slate-700/60 shadow-xl space-y-5">
+        <section id="goals" className="dashboard-section bg-slate-800/50 rounded-[1.35rem] p-6 border border-slate-700/60 shadow-xl space-y-5 scroll-mt-6">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-700/60 pb-4">
             <div className="flex items-center gap-3">
               <div className={`w-10 h-10 rounded-xl ${activeTheme.badgeBg} ${activeTheme.textPrimary} border ${activeTheme.badgeBorder} flex items-center justify-center font-bold`}>
@@ -1072,10 +1108,10 @@ export default function App() {
               })}
             </div>
           )}
-        </div>
+        </section>
 
         {/* SECTION 4: LOG NEW ACTIVITY & ACTIVITIES TABLE */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <section id="activities" className="dashboard-section grid grid-cols-1 lg:grid-cols-12 gap-6 scroll-mt-6">
           {/* Add Activity Form */}
           <div className="lg:col-span-5 bg-slate-800/50 rounded-2xl p-6 border border-slate-700/60 shadow-xl space-y-4">
             <div className="flex justify-between items-center">
@@ -1305,8 +1341,9 @@ export default function App() {
               )}
             </div>
           </div>
-        </div>
+        </section>
 
+        </main>
       </div>
 
       {/* USER PROFILE MODAL (#6, Issue #6) */}

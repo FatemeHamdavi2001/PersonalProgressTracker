@@ -281,3 +281,40 @@ body .app-shell [class*="hover:bg-slate-800"]:hover {
 .app-shell ::-webkit-scrollbar-thumb {
   background: var(--app-border);
 }
+
+/* Editorial dashboard frame */
+.dashboard-frame {
+  position: relative;
+}
+
+.dashboard-sidebar {
+  position: sticky;
+  top: 1.5rem;
+  border-radius: 1.35rem;
+}
+
+.dashboard-header {
+  position: sticky;
+  top: 1rem;
+  z-index: 20;
+  backdrop-filter: blur(18px);
+}
+
+.dashboard-section {
+  scroll-margin-top: 6rem;
+}
+
+@media (max-width: 767px) {
+  .dashboard-frame {
+    display: block;
+  }
+
+  .dashboard-main {
+    width: 100%;
+  }
+
+  .dashboard-header {
+    position: relative;
+    top: auto;
+  }
+}
