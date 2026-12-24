@@ -20,6 +20,7 @@ import {
 import { auth, db } from '../lib/firebase';
 import { UserAccount } from '../types/user';
 import { Activity, Goal } from '../types/tracker';
+import { readableFirebaseError } from './authErrors';
 
 export interface AuthResult {
   success: boolean;
@@ -37,51 +38,6 @@ function usernameToAuthEmail(username: string): string {
 function publicUser(data: Record<string, unknown>, id: string): UserAccount {
   const { password: _legacyPassword, ...safeData } = data;
   return { ...safeData, id } as UserAccount;
-}
-
-function readableAuthError(error: unknown): string {
-  const code = (error as { code?: string })?.code || '';
-
-  switch (code) {
-    case 'auth/email-already-in-use':
-      return 'این نام کاربری قبلاً ثبت شده است. نام دیگری انتخاب کنید.';
-    case 'auth/invalid-credential':
-    case 'auth/wrong-password':
-    case 'auth/user-not-found':
-      return 'نام کاربری یا رمز ورود نادرست است.';
-    case 'auth/weak-password':
-      return 'رمز ورود ضعیف است. یک رمز حداقل ۶ کاراکتری انتخاب کنید.';
-    case 'auth/password-does-not-meet-requirements':
-      return 'رمز ورود باید شرایط امنیتی لازم را داشته باشد.';
-    case 'auth/too-many-requests':
-      return 'تلاش‌های ناموفق زیادی انجام شده است. لطفاً کمی بعد دوباره امتحان کنید.';
-    case 'auth/operation-not-allowed':
-      return 'ثبت‌نام با ایمیل و رمز عبور در Firebase فعال نیست. لطفاً با مدیر سیستم تماس بگیرید.';
-    case 'auth/network-request-failed':
-    case 'unavailable':
-    case 'deadline-exceeded':
-      return 'ارتباط با سرویس احراز هویت برقرار نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.';
-    case 'permission-denied':
-      return 'دسترسی به اطلاعات حساب مجاز نیست. تنظیمات دسترسی Firebase باید بررسی شود.';
-    case 'failed-precondition':
-      return 'پیکربندی دیتابیس کامل نیست. لطفاً کمی بعد دوباره تلاش کنید.';
-    case 'resource-exhausted':
-      return 'ظرفیت موقت سرویس تکمیل شده است. لطفاً بعداً دوباره تلاش کنید.';
-    case 'auth/invalid-api-key':
-    case 'auth/app-not-authorized':
-    case 'auth/unauthorized-domain':
-      return 'تنظیمات اتصال برنامه به Firebase صحیح نیست. لطفاً با مدیر سیستم تماس بگیرید.';
-    case 'auth/requires-recent-login':
-      return 'برای این تغییر امنیتی، ابتدا دوباره وارد حساب شوید.';
-    case 'auth/user-disabled':
-      return 'این حساب غیرفعال شده است. لطفاً با مدیر سیستم تماس بگیرید.';
-    case 'auth/invalid-email':
-      return 'اطلاعات ورود معتبر نیست. نام کاربری را بررسی کنید.';
-    case 'auth/internal-error':
-      return 'Firebase با یک خطای داخلی مواجه شد. لطفاً دوباره تلاش کنید.';
-    default:
-      return 'عملیات احراز هویت انجام نشد. لطفاً دوباره تلاش کنید؛ اگر مشکل ادامه داشت با مدیر سیستم تماس بگیرید.';
-  }
 }
 
 async function getUserProfileById(userId: string): Promise<UserAccount | null> {
@@ -177,7 +133,7 @@ export async function registerUserInFirestore(
     return { success: true, user: safeUser };
   } catch (error: unknown) {
     console.error('Registration error:', error);
-    return { success: false, error: readableAuthError(error) };
+    return { success: false, error: readableFirebaseError(error) };
   }
 }
 
@@ -216,7 +172,7 @@ export async function loginUserFromFirestore(
   } catch (authError: unknown) {
     const authCode = (authError as { code?: string })?.code || '';
     if (authCode !== 'auth/user-not-found') {
-      return { success: false, error: readableAuthError(authError) };
+      return { success: false, error: readableFirebaseError(authError) };
     }
 
     // One-time compatibility path for accounts created before Firebase Auth migration.
@@ -235,7 +191,7 @@ export async function loginUserFromFirestore(
       return { success: true, user: migratedUser, migrated: true };
     } catch (migrationError: unknown) {
       console.error('Legacy auth migration error:', migrationError);
-      return { success: false, error: readableAuthError(migrationError) };
+      return { success: false, error: readableFirebaseError(migrationError) };
     }
   }
 }
@@ -266,7 +222,7 @@ export async function changeAuthenticatedPassword(
     await updatePassword(currentUser, newPassword);
     return { success: true };
   } catch (error: unknown) {
-    return { success: false, error: readableAuthError(error) };
+    return { success: false, error: readableFirebaseError(error) };
   }
 }
 
