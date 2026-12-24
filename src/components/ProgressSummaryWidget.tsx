@@ -81,8 +81,8 @@ export const ProgressSummaryWidget: React.FC<ProgressSummaryWidgetProps> = ({
         title: lang === 'fa' ? 'انگیزه روزانه: قدم‌های اولیه' : 'Daily Spark: First Steps',
         icon: Flame,
         badgeText: lang === 'fa' ? 'در حال تلاش و حرکت' : 'In Progress',
-        badgeColor: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
-        gradient: 'from-blue-500/15 via-indigo-500/10 to-transparent'
+        badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        gradient: 'from-amber-500/15 via-orange-500/5 to-transparent'
       };
     }
 
@@ -91,8 +91,8 @@ export const ProgressSummaryWidget: React.FC<ProgressSummaryWidgetProps> = ({
         title: lang === 'fa' ? 'اولین پیروزی به دست آمد!' : 'First Goal Milestone Reached!',
         icon: Award,
         badgeText: lang === 'fa' ? '۱ هدف کامل شده' : '1 Goal Completed',
-        badgeColor: 'bg-teal-500/20 text-teal-300 border-teal-500/40',
-        gradient: 'from-teal-500/15 via-emerald-500/10 to-transparent'
+        badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        gradient: 'from-emerald-500/15 via-lime-500/5 to-transparent'
       };
     }
 
@@ -103,8 +103,8 @@ export const ProgressSummaryWidget: React.FC<ProgressSummaryWidgetProps> = ({
         badgeText: lang === 'fa' 
           ? `${toPersianDigits(completedGoalsCount)} هدف کامل شده` 
           : `${completedGoalsCount} Goals Completed`,
-        badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
-        gradient: 'from-purple-500/15 via-fuchsia-500/10 to-transparent'
+        badgeColor: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
+        gradient: 'from-orange-500/15 via-amber-500/5 to-transparent'
       };
     }
 
@@ -126,10 +126,10 @@ export const ProgressSummaryWidget: React.FC<ProgressSummaryWidgetProps> = ({
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: 'easeOut' }}
-      className="relative overflow-hidden bg-slate-800/50 rounded-2xl p-6 border border-slate-700/60 shadow-xl flex flex-col justify-between gap-5"
+      className="relative overflow-hidden bg-slate-900/70 rounded-[1.35rem] p-6 border border-slate-700/60 shadow-xl flex flex-col justify-between gap-5"
     >
       {/* Background Accent */}
-      <div className={`absolute top-0 right-0 left-0 bottom-0 bg-gradient-to-br ${motive.gradient} pointer-events-none rounded-2xl`} />
+      <div className={`absolute top-0 right-0 left-0 bottom-0 bg-gradient-to-br ${motive.gradient} pointer-events-none rounded-[1.35rem]`} />
 
       {/* Header */}
       <div className="relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
@@ -156,7 +156,7 @@ export const ProgressSummaryWidget: React.FC<ProgressSummaryWidgetProps> = ({
 
       {/* Non-repeating Daily Motivational Text Banner (#12) */}
       <div className="relative z-10 p-3.5 bg-slate-900/80 border border-slate-700/60 rounded-xl flex items-start gap-3">
-        <span className="text-xl shrink-0 leading-none">💡</span>
+        <span className="text-xl shrink-0 leading-none text-amber-400">✦</span>
         <div className="space-y-0.5">
           <span className="text-[10px] text-amber-400 font-bold block">{t.motivationalMessage}:</span>
           <p className="text-xs text-slate-100 leading-relaxed font-sans font-medium">
@@ -187,7 +187,7 @@ export const ProgressSummaryWidget: React.FC<ProgressSummaryWidgetProps> = ({
         <div className="p-3 bg-slate-900/60 border border-slate-700/50 rounded-xl flex flex-col gap-1">
           <div className="flex items-center justify-between text-[11px] text-slate-400">
             <span>{t.totalLogged}</span>
-            <Clock className="w-3.5 h-3.5 text-cyan-400" />
+            <Clock className={`w-3.5 h-3.5 ${activeTheme.textPrimary}`} />
           </div>
           <div className="text-lg font-bold font-mono text-slate-100">
             {lang === 'fa' ? toPersianDigits(totalLoggedHoursStr) : totalLoggedHoursStr}

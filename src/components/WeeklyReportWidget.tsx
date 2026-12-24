@@ -32,7 +32,7 @@ interface WeeklyReportWidgetProps {
 }
 
 const DEFAULT_BAR_COLORS = [
-  '#06B6D4', '#10B981', '#8B5CF6', '#F59E0B', '#EC4899', '#3B82F6', '#14B8A6'
+  '#D99A3D', '#789B6D', '#C26749', '#5B89A6', '#9B6891', '#D6A84F', '#A8A29E'
 ];
 
 export const WeeklyReportWidget: React.FC<WeeklyReportWidgetProps> = ({
@@ -90,7 +90,7 @@ export const WeeklyReportWidget: React.FC<WeeklyReportWidgetProps> = ({
       const hours = Math.round((mins / 60) * 10) / 10;
 
       // Assign custom color based on goal logged or fallback
-      let barColor = activeTheme.dotBg ? '#14B8A6' : '#06B6D4';
+      let barColor = activeTheme.chartBarToday;
       if (dayActs.length > 0) {
         const goalWithColor = goals.find(g => g.id === dayActs[0].goalId && g.color);
         if (goalWithColor?.color) {
@@ -141,7 +141,7 @@ export const WeeklyReportWidget: React.FC<WeeklyReportWidgetProps> = ({
   } else if (activeDaysCount >= 3 || totalMinutesThisWeek >= 300) {
     performanceBadge = {
       label: lang === 'fa' ? 'در مسیر رشد' : 'On Track',
-      color: 'bg-teal-500/20 text-teal-300 border-teal-500/40',
+      color: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
       icon: TrendingUp
     };
   }
@@ -208,7 +208,7 @@ export const WeeklyReportWidget: React.FC<WeeklyReportWidgetProps> = ({
           <span className="font-semibold text-slate-200">
             {lang === 'fa' ? 'ساعات تمرکز روزانه:' : 'Daily Focus Hours:'}
           </span>
-          <span className="font-mono text-teal-400 font-bold">
+          <span className={`font-mono ${activeTheme.textPrimary} font-bold`}>
             {lang === 'fa' ? toPersianDigits(totalHoursThisWeek) : totalHoursThisWeek} {t.hours}
           </span>
         </div>
@@ -308,7 +308,7 @@ export const WeeklyReportWidget: React.FC<WeeklyReportWidgetProps> = ({
         <button
           type="button"
           onClick={() => setIsPdfModalOpen(true)}
-          className="px-4 py-2.5 bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-400 hover:to-cyan-400 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-2 shadow-lg transition-all active:scale-95 cursor-pointer"
+          className={`px-4 py-2.5 ${activeTheme.btnPrimary} text-slate-950 font-bold rounded-xl text-xs flex items-center gap-2 shadow-lg transition-all active:scale-95 cursor-pointer`}
         >
           <FileText className="w-4 h-4" />
           <span>{lang === 'fa' ? 'دانلود گزارش PDF پیشرفت ماهانه' : 'Download Monthly Progress PDF Report'}</span>
@@ -319,7 +319,7 @@ export const WeeklyReportWidget: React.FC<WeeklyReportWidgetProps> = ({
           onClick={handleCopyReport}
           className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold rounded-xl text-xs flex items-center gap-2 transition-all cursor-pointer"
         >
-          <Share2 className="w-4 h-4 text-teal-400" />
+          <Share2 className={`w-4 h-4 ${activeTheme.textPrimary}`} />
           <span>{copiedToast ? (lang === 'fa' ? 'کپی شد!' : 'Copied!') : (lang === 'fa' ? 'اشتراک خلاصه' : 'Share Summary')}</span>
         </button>
       </div>
