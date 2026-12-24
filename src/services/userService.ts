@@ -241,6 +241,16 @@ export async function changeAuthenticatedPassword(
   }
 }
 
+export async function updateUserProfile(
+  userId: string,
+  updates: Pick<UserAccount, 'displayName' | 'avatarColor'>
+): Promise<void> {
+  await updateDoc(doc(db, 'users', userId), {
+    displayName: updates.displayName,
+    avatarColor: updates.avatarColor
+  });
+}
+
 /** Admin-only legacy compatibility helper. This will be removed after the admin migration. */
 export async function fetchAllUsersFromFirestore(): Promise<UserAccount[]> {
   try {

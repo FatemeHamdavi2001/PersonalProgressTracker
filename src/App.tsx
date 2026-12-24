@@ -65,10 +65,10 @@ import { exportAuditLogsToExcel } from './utils/excel';
 import {
   registerUserInFirestore,
   loginUserFromFirestore,
-  fetchAllUsersFromFirestore,
   logoutUser,
   changeAuthenticatedPassword,
   restoreAuthenticatedUser,
+  updateUserProfile,
   saveUserDataToFirestore,
   loadUserDataFromFirestore
 } from './services/userService';
@@ -387,8 +387,11 @@ export default function App() {
     localStorage.setItem(`progress_user_${userKey}_goals`, JSON.stringify(goals));
     localStorage.setItem(`progress_user_${userKey}_categories`, JSON.stringify(categories));
   
-    saveUserDataToFirestore(currentUser.id, activities, goals, categories);
- }, [activities, goals, categories, currentUser?.id, currentUser?.username]);
+    const saveTimer = window.setTimeout(() => {
+      void saveUserDataToFirestore(currentUser.id, activities, goals, categories);
+    }, 500);
+    return () => window.clearTimeout(saveTimer);
+  }, [activities, goals, categories, currentUser?.id, currentUser?.username]);
 
   // Auth Handlers with Firestore
   const [isAuthLoading, setIsAuthLoading] = useState(false);
@@ -512,7 +515,7 @@ export default function App() {
   };
 
   // User Profile Updates (#6)
-  const handleUpdateProfileInfo = (e: React.FormEvent) => {
+  const handleUpdateProfileInfo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser) return;
     if (!profileDisplayNameInput.trim()) {
@@ -526,10 +529,18 @@ export default function App() {
       avatarColor: profileAvatarColorInput
     };
 
-    const updatedUsers = users.map(u => u.id === currentUser.id ? updated : u);
-    setUsers(updatedUsers);
-    setCurrentUser(updated);
-    setProfileMsg({ text: 'اطلاعات پروفایل با موفقیت بروزرسانی شد.', type: 'success' });
+    try {
+      await updateUserProfile(currentUser.id, {
+        displayName: updated.displayName,
+        avatarColor: updated.avatarColor
+      });
+      const updatedUsers = users.map(u => u.id === currentUser.id ? updated : u);
+      setUsers(updatedUsers);
+      setCurrentUser(updated);
+      setProfileMsg({ text: 'اطلاعات پروفایل با موفقیت بروزرسانی شد.', type: 'success' });
+    } catch {
+      setProfileMsg({ text: 'ذخیره اطلاعات پروفایل انجام نشد. اتصال را بررسی کنید.', type: 'error' });
+    }
     setTimeout(() => setProfileMsg(null), 2500);
   };
 
