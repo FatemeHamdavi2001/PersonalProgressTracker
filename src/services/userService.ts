@@ -108,12 +108,6 @@ export async function registerUserInFirestore(
       return { success: false, error: 'این نام کاربری قبلاً ثبت شده است.' };
     }
 
-    const usersQuery = query(collection(db, 'users'), where('username', '==', normalizedUsername));
-    const usersSnapshot = await getDocs(usersQuery);
-    if (!usersSnapshot.empty) {
-      return { success: false, error: 'این نام کاربری قبلاً ثبت شده است.' };
-    }
-
     if (!userData.password || userData.password.length < 6) {
       return { success: false, error: 'رمز ورود باید حداقل ۶ کاراکتر باشد.' };
     }
