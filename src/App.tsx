@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { Suspense, useState, useEffect, useMemo } from 'react';
 import {
   Plus,
   Trash2,
@@ -54,14 +54,12 @@ import { ColorThemeKey, COLOR_THEMES, AVATAR_COLORS } from './types/theme';
 import { toPersianDigits, formatMinutesToHours, formatJalaliDate, getPersianDayName, g2j, formatDisplayDate, formatDisplayDateWithMonth, getTehranTodayIso } from './utils/jalali';
 import { ProgressSummaryWidget } from './components/ProgressSummaryWidget';
 import { DailyChecklistWidget } from './components/DailyChecklistWidget';
-import { WeeklyReportWidget } from './components/WeeklyReportWidget';
 import { JalaliCalendarWidget } from './components/JalaliCalendarWidget';
 import { GoalDeadlinesCalendarWidget } from './components/GoalDeadlinesCalendarWidget';
 import { TehranClockWidget } from './components/TehranClockWidget';
 import { PomodoroTimerWidget } from './components/PomodoroTimerWidget';
 import { JalaliDatePicker } from './components/JalaliDatePicker';
 import { Language, translations } from './utils/translations';
-import { exportAuditLogsToExcel } from './utils/excel';
 import { useUserData } from './hooks/useUserData';
 import { useAuth } from './hooks/useAuth';
 import { useActivities } from './hooks/useActivities';
@@ -72,6 +70,10 @@ import { AdminPanelModal } from './components/AdminPanelModal';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { DashboardSidebar } from './components/DashboardSidebar';
 import { AuthErrorAlert } from './components/AuthErrorAlert';
+
+const WeeklyReportWidget = React.lazy(() => import('./components/WeeklyReportWidget').then(module => ({
+  default: module.WeeklyReportWidget
+})));
 
 // Preset Colors for Custom Goals
 const PRESET_GOAL_COLORS = [
@@ -855,13 +857,15 @@ export default function App() {
         {/* SECTION 2: CHARTS, ANALYTICS & JALALI CALENDAR (#13, #19) */}
         <section id="insights" className="dashboard-section grid grid-cols-1 lg:grid-cols-12 gap-6 scroll-mt-6">
           <div className="lg:col-span-7">
-            <WeeklyReportWidget
-              activities={activities}
-              goals={goals}
-              activeTheme={activeTheme}
-              userName={currentUser.displayName}
-              lang={lang}
-            />
+            <Suspense fallback={<div className="min-h-[22rem] rounded-2xl border border-slate-700/60 bg-slate-900/50 animate-pulse" aria-label="در حال بارگذاری گزارش" />}>
+              <WeeklyReportWidget
+                activities={activities}
+                goals={goals}
+                activeTheme={activeTheme}
+                userName={currentUser.displayName}
+                lang={lang}
+              />
+            </Suspense>
           </div>
           <div className="lg:col-span-5">
             <JalaliCalendarWidget

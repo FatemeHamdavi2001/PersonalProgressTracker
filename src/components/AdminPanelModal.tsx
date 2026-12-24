@@ -4,7 +4,6 @@ import type { FormEvent } from 'react';
 import { AuditLog, UserAccount } from '../types/user';
 import { Language, translations } from '../utils/translations';
 import { formatDisplayDate } from '../utils/jalali';
-import { exportAuditLogsToExcel } from '../utils/excel';
 
 type TranslationSet = typeof translations.fa;
 
@@ -33,6 +32,11 @@ export function AdminPanelModal({
   adminApiKeyStatus,
   onSaveAdminApiKey
 }: AdminPanelModalProps) {
+  const handleExportExcel = async () => {
+    const { exportAuditLogsToExcel } = await import('../utils/excel');
+    exportAuditLogsToExcel(auditLogs);
+  };
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -81,7 +85,7 @@ export function AdminPanelModal({
                 </h4>
                 <p className="text-[11px] text-slate-400">دریافت فایل اکسل تمام ورود و خروج‌های ثبت‌شده در سیستم ({auditLogs.length} رکورد)</p>
               </div>
-              <button type="button" onClick={() => exportAuditLogsToExcel(auditLogs)} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl flex items-center gap-2 cursor-pointer">
+              <button type="button" onClick={handleExportExcel} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl flex items-center gap-2 cursor-pointer">
                 <FileSpreadsheet className="w-4 h-4" />
                 <span>دانلود خروجی Excel</span>
               </button>
