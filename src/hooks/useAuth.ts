@@ -5,6 +5,7 @@ import { AuditLog, UserAccount } from '../types/user';
 import {
   changeAuthenticatedPassword,
   loginUserFromFirestore,
+  loginWithGoogle,
   logoutUser,
   registerUserInFirestore,
   restoreAuthenticatedUser,
@@ -38,6 +39,7 @@ interface UseAuthResult {
   isAuthLoading: boolean;
   auditLogs: AuditLog[];
   login: (username: string, password: string) => Promise<{ success: boolean }>;
+  loginWithGoogle: () => Promise<{ success: boolean }>;
   register: (data: {
     username: string;
     displayName: string;
@@ -142,6 +144,22 @@ export function useAuth(): UseAuthResult {
       const result = await loginUserFromFirestore(username, password);
       if (!result.success || !result.user) {
         setAuthError(result.error || 'ورود انجام نشد.');
+        return { success: false };
+      }
+      completeLogin(result.user);
+      return { success: true };
+    } finally {
+      setIsAuthLoading(false);
+    }
+  };
+
+  const googleLogin = async () => {
+    setAuthError('');
+    setIsAuthLoading(true);
+    try {
+      const result = await loginWithGoogle();
+      if (!result.success || !result.user) {
+        setAuthError(result.error || 'ورود با Google انجام نشد.');
         return { success: false };
       }
       completeLogin(result.user);
@@ -262,6 +280,7 @@ export function useAuth(): UseAuthResult {
     isAuthLoading,
     auditLogs,
     login,
+    loginWithGoogle: googleLogin,
     register,
     logout,
     updateProfile,

@@ -1,8 +1,10 @@
 import {
   createUserWithEmailAndPassword,
   EmailAuthProvider,
+  GoogleAuthProvider,
   reauthenticateWithCredential,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updatePassword
 } from 'firebase/auth';
@@ -43,6 +45,24 @@ function publicUser(data: Record<string, unknown>, id: string): UserAccount {
 async function getUserProfileById(userId: string): Promise<UserAccount | null> {
   const snapshot = await getDoc(doc(db, 'users', userId));
   return snapshot.exists() ? publicUser(snapshot.data(), snapshot.id) : null;
+}
+
+function googleUsernameBase(email: string | null, uid: string): string {
+  const emailName = email?.split('@')[0]?.toLowerCase().replace(/[^a-z0-9_]/g, '') || '';
+  const base = emailName.length >= 3 ? emailName.slice(0, 24) : `google${uid.slice(0, 8).toLowerCase()}`;
+  return base || `google${uid.slice(0, 8).toLowerCase()}`;
+}
+
+async function findAvailableGoogleUsername(email: string | null, uid: string): Promise<string> {
+  const base = googleUsernameBase(email, uid);
+  const candidates = [base, `${base}_${uid.slice(0, 6).toLowerCase()}`];
+
+  for (const candidate of candidates) {
+    const snapshot = await getDoc(doc(db, 'usernames', candidate));
+    if (!snapshot.exists()) return candidate;
+  }
+
+  return `${base}_${uid.slice(-8).toLowerCase()}`;
 }
 
 async function migrateLegacyUser(
@@ -193,6 +213,61 @@ export async function loginUserFromFirestore(
       console.error('Legacy auth migration error:', migrationError);
       return { success: false, error: readableFirebaseError(migrationError) };
     }
+  }
+}
+
+/** Authenticate with Google and create a least-privilege Firestore profile on first sign-in. */
+export async function loginWithGoogle(): Promise<AuthResult> {
+  try {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const credential = await signInWithPopup(auth, provider);
+    const existingProfile = await getUserProfileById(credential.user.uid);
+    const nowIso = new Date().toISOString();
+
+    if (existingProfile) {
+      const updatedUser = {
+        ...existingProfile,
+        lastLoginAt: nowIso,
+        loginCount: (existingProfile.loginCount || 0) + 1
+      };
+      await updateDoc(doc(db, 'users', credential.user.uid), {
+        lastLoginAt: nowIso,
+        loginCount: updatedUser.loginCount
+      });
+      return { success: true, user: updatedUser };
+    }
+
+    const username = await findAvailableGoogleUsername(credential.user.email, credential.user.uid);
+    const displayName = credential.user.displayName?.trim()
+      || credential.user.email?.split('@')[0]
+      || 'Google user';
+    const safeUser: UserAccount = {
+      id: credential.user.uid,
+      username,
+      displayName,
+      avatarColor: 'teal',
+      createdAt: nowIso,
+      lastLoginAt: nowIso,
+      loginCount: 1,
+      role: 'user'
+    };
+
+    await setDoc(doc(db, 'usernames', username), {
+      uid: credential.user.uid,
+      username,
+      createdAt: nowIso
+    });
+    await setDoc(doc(db, 'users', credential.user.uid), {
+      ...safeUser,
+      authUid: credential.user.uid,
+      authProvider: 'google'
+    });
+
+    return { success: true, user: safeUser };
+  } catch (error: unknown) {
+    console.error('Google authentication error:', error);
+    return { success: false, error: readableFirebaseError(error) };
   }
 }
 

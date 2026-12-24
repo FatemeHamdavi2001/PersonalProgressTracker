@@ -33,6 +33,21 @@ describe('readableFirebaseError', () => {
     );
   });
 
+  it('explains Google sign-in popup errors', () => {
+    assert.equal(
+      readableFirebaseError({ code: 'auth/popup-closed-by-user' }),
+      'پنجره ورود Google بسته شد. برای ادامه دوباره تلاش کنید.'
+    );
+    assert.equal(
+      readableFirebaseError({ code: 'auth/popup-blocked' }),
+      'مرورگر پنجره ورود Google را مسدود کرد. اجازه pop-up را برای این دامنه فعال کنید.'
+    );
+    assert.equal(
+      readableFirebaseError({ code: 'auth/account-exists-with-different-credential' }),
+      'برای این ایمیل قبلاً حساب دیگری وجود دارد. با روش ورود قبلی وارد شوید.'
+    );
+  });
+
   it('groups transient connectivity and Firestore errors correctly', () => {
     const connectivityMessage = 'ارتباط با سرویس احراز هویت برقرار نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.';
     assert.equal(readableFirebaseError({ code: 'auth/network-request-failed' }), connectivityMessage);

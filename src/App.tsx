@@ -175,6 +175,7 @@ export default function App() {
     isAuthLoading,
     auditLogs,
     login,
+    loginWithGoogle,
     register,
     logout,
     updateProfile,
@@ -290,6 +291,10 @@ export default function App() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     await login(loginUsername, loginPassword);
+  };
+
+  const handleGoogleLogin = async () => {
+    await loginWithGoogle();
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -695,6 +700,24 @@ export default function App() {
               </button>
             </form>
           )}
+
+          <div className="mt-5 space-y-3">
+            <div className="flex items-center gap-3 text-[10px] text-slate-500">
+              <span className="h-px flex-1 bg-slate-800" />
+              <span>{lang === 'fa' ? 'یا ادامه با' : 'or continue with'}</span>
+              <span className="h-px flex-1 bg-slate-800" />
+            </div>
+            <button
+              type="button"
+              onClick={handleGoogleLogin}
+              disabled={isAuthLoading}
+              className="w-full rounded-xl border border-slate-700 bg-white px-4 py-2.5 text-sm font-bold text-slate-900 shadow-lg transition-all hover:bg-slate-100 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center gap-2"
+              aria-label={lang === 'fa' ? 'ورود با حساب Google' : 'Continue with Google'}
+            >
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-sm font-black text-blue-600">G</span>
+              <span>{isAuthLoading ? (lang === 'fa' ? 'در حال اتصال...' : 'Connecting...') : (lang === 'fa' ? 'ادامه با Google' : 'Continue with Google')}</span>
+            </button>
+          </div>
         </motion.div>
       </div>
       </MotionConfig>

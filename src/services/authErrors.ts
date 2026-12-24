@@ -16,6 +16,12 @@ export function readableFirebaseError(error: unknown): string {
       return 'تلاش‌های ناموفق زیادی انجام شده است. لطفاً کمی بعد دوباره امتحان کنید.';
     case 'auth/operation-not-allowed':
       return 'ثبت‌نام با ایمیل و رمز عبور در Firebase فعال نیست. لطفاً با مدیر سیستم تماس بگیرید.';
+    case 'auth/popup-closed-by-user':
+      return 'پنجره ورود Google بسته شد. برای ادامه دوباره تلاش کنید.';
+    case 'auth/popup-blocked':
+      return 'مرورگر پنجره ورود Google را مسدود کرد. اجازه pop-up را برای این دامنه فعال کنید.';
+    case 'auth/account-exists-with-different-credential':
+      return 'برای این ایمیل قبلاً حساب دیگری وجود دارد. با روش ورود قبلی وارد شوید.';
     case 'auth/network-request-failed':
     case 'unavailable':
     case 'deadline-exceeded':
