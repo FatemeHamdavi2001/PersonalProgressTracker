@@ -4,7 +4,7 @@ import { timingSafeEqual } from 'crypto';
 import { GoogleGenAI } from '@google/genai';
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
-import { getApps as getAdminApps, initializeApp as initializeAdminApp } from 'firebase-admin/app';
+import { cert, getApps as getAdminApps, initializeApp as initializeAdminApp } from 'firebase-admin/app';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 
 const firebaseConfig = {
@@ -19,9 +19,20 @@ const firebaseConfig = {
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const db = getFirestore(app);
 
+const adminCredential = process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY
+  ? cert({
+      projectId: process.env.VITE_FIREBASE_PROJECT_ID,
+      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+      privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
+    })
+  : undefined;
+
 const adminApp = getAdminApps().length
   ? getAdminApps()[0]
-  : initializeAdminApp({ projectId: process.env.VITE_FIREBASE_PROJECT_ID });
+  : initializeAdminApp({
+      projectId: process.env.VITE_FIREBASE_PROJECT_ID,
+      ...(adminCredential ? { credential: adminCredential } : {})
+    });
 const adminAuth = getAdminAuth(adminApp);
 
 async function getGeminiApiKey(): Promise<string | null> {
