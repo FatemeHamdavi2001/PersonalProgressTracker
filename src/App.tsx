@@ -473,9 +473,9 @@ export default function App() {
   if (!isUnlocked || !currentUser) {
     return (
       <MotionConfig reducedMotion={isMobile ? 'always' : 'never'}>
-        <div dir={lang === 'fa' ? 'rtl' : 'ltr'} className="bg-[#0F172A] text-slate-200 min-h-screen w-full flex items-center justify-center p-4 font-sans relative">
+        <div dir={lang === 'fa' ? 'rtl' : 'ltr'} className={`auth-screen theme-${themeKey} text-slate-200 min-h-screen w-full flex items-center justify-center p-3 sm:p-6 lg:p-10 font-sans relative overflow-hidden`}>
         {/* Top Controls on Login Screen */}
-        <div className="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center gap-2 z-20">
+        <div className="auth-controls absolute top-3 right-3 sm:top-6 sm:right-6 flex items-center gap-2 z-20">
           <button
             type="button"
             onClick={toggleLanguage}
@@ -498,8 +498,28 @@ export default function App() {
           initial={{ opacity: 0, y: 20, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.4, ease: 'easeOut' }}
-          className="bg-slate-900/95 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative overflow-hidden backdrop-blur-xl"
+          className="auth-card bg-slate-900/95 border border-slate-800 rounded-[1.75rem] p-4 sm:p-6 lg:p-8 max-w-6xl w-full shadow-2xl relative overflow-hidden backdrop-blur-xl"
         >
+          <div className="auth-showcase hidden lg:flex flex-col justify-between rounded-[1.35rem] p-8 min-h-[34rem]">
+            <div>
+              <span className="auth-eyebrow">{lang === 'fa' ? 'پیشرفت، اما با ریتم خودت' : 'Progress, at your own rhythm'}</span>
+              <h2 className="mt-5 text-4xl xl:text-5xl font-black leading-[1.15] text-slate-100">
+                {lang === 'fa' ? 'هر روز، یک قدم روشن‌تر.' : 'One clear step every day.'}
+              </h2>
+              <p className="mt-5 max-w-md text-sm leading-8 text-slate-400">
+                {lang === 'fa'
+                  ? 'هدف‌هایت را سبک‌تر ببین، زمانت را هوشمندتر دنبال کن و پیشرفت واقعی را ثبت کن.'
+                  : 'Make goals lighter, track your time smarter, and keep the progress that matters.'}
+              </p>
+            </div>
+            <div className="auth-showcase-grid">
+              <div><strong>01</strong><span>{lang === 'fa' ? 'هدف‌های قابل پیگیری' : 'Trackable goals'}</span></div>
+              <div><strong>02</strong><span>{lang === 'fa' ? 'ریتم روزانه شخصی' : 'Personal daily rhythm'}</span></div>
+              <div><strong>03</strong><span>{lang === 'fa' ? 'گزارش پیشرفت روشن' : 'Clear progress reports'}</span></div>
+            </div>
+          </div>
+
+          <div className="auth-form-column">
           {/* Header */}
           <div className="text-center mb-6">
             <div className={`w-16 h-16 bg-slate-800 border ${activeTheme.badgeBorder} rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner ${activeTheme.textPrimary}`}>
@@ -719,6 +739,7 @@ export default function App() {
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-sm font-black text-blue-600">G</span>
               <span>{isAuthLoading ? (lang === 'fa' ? 'در حال اتصال...' : 'Connecting...') : (lang === 'fa' ? 'ادامه با Google' : 'Continue with Google')}</span>
             </button>
+          </div>
           </div>
         </motion.div>
       </div>
