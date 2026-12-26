@@ -174,7 +174,7 @@ Known security and hygiene follow ups, tracked for later:
 
 ## Deployment
 
-The app is currently deployed on Vercel. `server.ts` exports the Express app as the default export, so Vercel can run it as a serverless function while serving the built frontend from `dist/`.
+The app is currently deployed on Vercel. `server.ts` exports the Express app as the default export, so Vercel can run it as a serverless function while serving the built frontend from `dist/`. The thin entry points in `api/health.ts`, `api/chat.ts`, and `api/admin/config.ts` expose those routes as Vercel serverless functions without requiring rewrites, so `GET /api/health` works on the deployed site once the environment variables below are set.
 
 For server side Firebase Auth on Vercel, set `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` in the project environment variables. See [`docs/vercel-firebase-admin-env.md`](docs/vercel-firebase-admin-env.md) for details.
 
