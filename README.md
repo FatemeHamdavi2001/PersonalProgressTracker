@@ -25,6 +25,8 @@ The legacy GitHub Pages URL (`fatemehamdavi2001.github.io/PersonalProgressTracke
 - Log daily activities with duration, description, category, and goal links
 - Define goals with hours or days targets, deadlines, tiers (daily, monthly, yearly), colors, categories, and subtasks
 - Track progress with weekly and monthly reports, charts, and a printable monthly PDF report
+- GitHub-style consistency heatmap with daily intensity levels, hover/tap day details, and streak tracking (current streak, best streak, active days)
+- XP and level system with animated level progress and bilingual achievement badges (First Step, 3-Day Spark, 7-Day Streak, 30-Day Habit, Deep Focus, Goal Finisher, Consistent Builder)
 - Pomodoro timer that logs the finished session as an activity
 - Daily checklist widget
 - Persian (Jalali) calendar widgets and date picker, plus a Tehran clock
@@ -47,7 +49,7 @@ PersonalProgressTracker/
 │   ├── services/               # userService (Auth + Firestore) and unit tests
 │   ├── lib/firebase.ts         # Firebase app, Auth, and Firestore initialization
 │   ├── types/                  # Shared TypeScript types (tracker, user, theme)
-│   └── utils/                  # Jalali date helpers, Excel export, translations, motivation texts
+│   └── utils/                  # Jalali date helpers, Excel export, translations, motivation texts, gamification (heatmap, streaks, XP, badges)
 ├── server.ts                   # Express API (/api/chat, /api/admin/config) and static serving of dist/
 ├── firestore.rules             # Firestore Security Rules
 ├── firebase-blueprint.json     # Firestore data model description
@@ -91,18 +93,18 @@ PersonalProgressTracker/
    npm run preview
    ```
 
-   Note: `npm run dev` runs `tsx server.ts` as the Express API entry point. It does not yet start Vite middleware or call `listen()`, so local full-stack development wiring is still on the roadmap. For frontend work you can run `npx vite` directly; the `/api/chat` endpoint will then be unavailable unless you run the API separately.
+   Note: `npm run dev` runs `tsx server.ts`, starts the Express API, and attaches Vite middleware so the frontend and `/api/*` share one port (`http://localhost:3000` by default, or `PORT`). `npm start` serves the built `dist/` folder and the API on the same port. On Vercel the default export runs as a serverless function instead of calling `listen()`.
 
 ### Available Scripts
 
 | Command | Description |
 | --- | --- |
-| `npm run dev` | Runs the Express entry with `tsx` (dev server wiring is in progress) |
+| `npm run dev` | Starts Express with Vite middleware (frontend + API on one port, default 3000) |
 | `npm run build` | Builds the Vite frontend and bundles `server.ts` to `dist/server.cjs` |
 | `npm run start` | Starts `dist/server.cjs`, serving `dist/` and the API in production |
 | `npm run preview` | Serves the built frontend with Vite preview |
 | `npm run lint` | Type checks with `tsc --noEmit` |
-| `npm run test` | Runs the Node test runner on `src/services/*.test.ts` |
+| `npm run test` | Runs the Node test runner on `src/services/*.test.ts` and `src/utils/*.test.ts` |
 | `npm run clean` | Removes `dist` and `server.js` |
 
 ### Environment Variables
@@ -125,6 +127,33 @@ All variables are listed in [`.env.example`](.env.example). Never commit a real 
 | `APP_URL` | Server | Public base URL of the deployment |
 
 Gemini is optional. If no key is configured, the rest of the app still works and the AI assistant returns a clear unavailable message. Without `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY`, `/api/chat` fails closed and rejects requests with 401.
+
+## Database & Health Check
+
+The browser client and the server API use the same Firestore database ID (`VITE_FIRESTORE_DATABASE_ID`, default `(default)`). Both sides read the same `VITE_FIREBASE_*` values, while the server uses `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` (Firebase Admin SDK) to verify ID tokens for `/api/chat`.
+
+A read-only health probe is available at `GET /api/health`. It returns only booleans and the database ID, never key values, emails, or tokens:
+
+```json
+{
+  "ok": true,
+  "firebaseClientConfigured": true,
+  "firebaseAdminConfigured": true,
+  "geminiConfigured": true,
+  "databaseId": "(default)"
+}
+```
+
+Required Vercel environment variable names (set values in the Vercel dashboard, never in the repository):
+
+| Group | Variable names |
+| --- | --- |
+| Firebase client | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` |
+| Firestore database | `VITE_FIRESTORE_DATABASE_ID` (optional, defaults to `(default)`) |
+| Firebase Admin | `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` |
+| Server secrets | `GEMINI_API_KEY`, `ADMIN_SETUP_TOKEN` |
+
+If the three required Firebase client values are missing, the UI shows a setup notice instead of a blank screen and keeps data in the browser cache until the connection is configured.
 
 ## Security Notes
 
@@ -151,12 +180,12 @@ For server side Firebase Auth on Vercel, set `FIREBASE_CLIENT_EMAIL` and `FIREBA
 
 ## Roadmap / Work in Progress
 
-- [ ] Wire `npm run dev` so Vite middleware and the API run together locally
+- [x] Wire `npm run dev` so Vite middleware and the API run together locally
 - [ ] Retire the legacy GitHub Pages deployment (currently blank) and point the repository homepage to the Vercel preview
 - [ ] Complete end-to-end verification of Google sign in using [`docs/google-login-checklist.md`](docs/google-login-checklist.md)
 - [ ] Deploy the latest `firestore.rules` to production and re-run the rules checks
 - [ ] Remove the legacy password field and migration path after all accounts have moved to Firebase Auth
-- [ ] Expand automated tests beyond the auth error and API gate unit tests
+- [x] Add unit tests for gamification (heatmap, streaks, XP, levels, badges) alongside the auth error and API gate tests
 - [ ] Polish the UI states and finish remaining responsive layout details
 
 ## Docs

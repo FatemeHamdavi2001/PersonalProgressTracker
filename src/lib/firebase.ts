@@ -7,7 +7,7 @@ try {
   setLogLevel('error');
 } catch {}
 
-const firebaseConfig = {
+const rawFirebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
@@ -16,9 +16,31 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
+function hasValue(value: unknown): boolean {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+// True only when the three required Firebase web app values are present.
+export const isFirebaseConfigured = hasValue(rawFirebaseConfig.apiKey)
+  && hasValue(rawFirebaseConfig.projectId)
+  && hasValue(rawFirebaseConfig.appId);
+
+// When env values are missing in a local or preview build, fall back to inert
+// placeholders so module initialization never throws and the UI can show a
+// clear setup message instead of a blank screen.
+const firebaseConfig = isFirebaseConfigured
+  ? rawFirebaseConfig
+  : {
+      ...rawFirebaseConfig,
+      apiKey: rawFirebaseConfig.apiKey || 'missing-api-key',
+      authDomain: rawFirebaseConfig.authDomain || 'missing-project.firebaseapp.com',
+      projectId: rawFirebaseConfig.projectId || 'missing-project',
+      appId: rawFirebaseConfig.appId || 'missing-app-id',
+    };
+
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
-const databaseId = import.meta.env.VITE_FIRESTORE_DATABASE_ID || '(default)';
+export const databaseId = import.meta.env.VITE_FIRESTORE_DATABASE_ID || '(default)';
 
 let firestoreDb;
 try {

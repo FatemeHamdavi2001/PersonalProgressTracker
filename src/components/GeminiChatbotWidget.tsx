@@ -22,6 +22,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Activity, Goal } from '../types/tracker';
 import { ColorThemeConfig } from '../types/theme';
 import { toPersianDigits, formatMinutesToHours } from '../utils/jalali';
+import { auth } from '../lib/firebase';
 
 export interface ChatMessage {
   id: string;
@@ -148,9 +149,18 @@ export const GeminiChatbotWidget: React.FC<GeminiChatbotWidgetProps> = ({
 
       const contextData = includeContext ? buildUserDataContext() : undefined;
 
+      const currentUser = auth.currentUser;
+      const idToken = currentUser ? await currentUser.getIdToken() : '';
+      if (!idToken) {
+        throw new Error('برای استفاده از دستیار هوشمند ابتدا وارد حساب کاربری شوید.');
+      }
+
       const res = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`
+        },
         body: JSON.stringify({
           messages: historyPayload,
           model: selectedModel,

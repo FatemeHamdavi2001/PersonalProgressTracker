@@ -53,6 +53,9 @@ import { Activity, Goal, GoalSubTask, GoalTier, TrackingMethod } from './types/t
 import { ColorThemeKey, COLOR_THEMES, AVATAR_COLORS } from './types/theme';
 import { toPersianDigits, formatMinutesToHours, formatJalaliDate, getPersianDayName, g2j, formatDisplayDate, formatDisplayDateWithMonth, getTehranTodayIso } from './utils/jalali';
 import { ProgressSummaryWidget } from './components/ProgressSummaryWidget';
+import { ConsistencyHeatmapWidget } from './components/ConsistencyHeatmapWidget';
+import { LevelProgressWidget } from './components/LevelProgressWidget';
+import { isFirebaseConfigured } from './lib/firebase';
 import { DailyChecklistWidget } from './components/DailyChecklistWidget';
 import { JalaliCalendarWidget } from './components/JalaliCalendarWidget';
 import { GoalDeadlinesCalendarWidget } from './components/GoalDeadlinesCalendarWidget';
@@ -494,6 +497,14 @@ export default function App() {
           </button>
         </div>
 
+        {!isFirebaseConfigured && (
+          <div className="absolute top-20 right-3 left-3 z-30 mx-auto max-w-md rounded-2xl border border-amber-500/40 bg-slate-900/95 p-3 text-[11px] leading-relaxed text-amber-200 shadow-xl sm:right-6 sm:left-auto">
+            {lang === 'fa'
+              ? 'اتصال دیتابیس Firebase هنوز کامل تنظیم نشده است. متغیرهای VITE_FIREBASE_API_KEY، VITE_FIREBASE_PROJECT_ID و VITE_FIREBASE_APP_ID را در فایل .env یا تنظیمات Vercel وارد کن.'
+              : 'The Firebase database connection is not configured yet. Set VITE_FIREBASE_API_KEY, VITE_FIREBASE_PROJECT_ID, and VITE_FIREBASE_APP_ID in .env or in Vercel settings.'}
+          </div>
+        )}
+
         <motion.div
           initial={{ opacity: 0, y: 20, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -763,6 +774,14 @@ export default function App() {
         />
         <main className="dashboard-main min-w-0 flex-1 space-y-6">
 
+        {!isFirebaseConfigured && (
+          <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 text-[11px] leading-relaxed text-amber-200">
+            {lang === 'fa'
+              ? 'اتصال دیتابیس Firebase هنوز کامل تنظیم نشده است. داده‌های فعلی فقط در همین مرورگر ذخیره می‌شوند تا متغیرهای VITE_FIREBASE_API_KEY، VITE_FIREBASE_PROJECT_ID و VITE_FIREBASE_APP_ID تنظیم شوند.'
+              : 'The Firebase database connection is not configured yet. Changes are kept in this browser only until VITE_FIREBASE_API_KEY, VITE_FIREBASE_PROJECT_ID, and VITE_FIREBASE_APP_ID are set.'}
+          </div>
+        )}
+
         {/* Top Bar Header */}
         <header className="dashboard-header flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-slate-900/80 p-4 sm:p-5 rounded-[1.35rem] border border-slate-700/60 shadow-xl">
           <div className="flex min-w-0 items-center gap-3">
@@ -873,6 +892,26 @@ export default function App() {
             userName={currentUser.displayName}
             lang={lang}
           />
+        </section>
+
+        {/* SECTION 1.5: CONSISTENCY HEATMAP, STREAKS, XP & LEVEL */}
+        <section id="consistency" className="dashboard-section grid grid-cols-1 lg:grid-cols-12 gap-6 scroll-mt-6">
+          <div className="min-w-0 lg:col-span-7">
+            <ConsistencyHeatmapWidget
+              activities={activities}
+              goals={goals}
+              activeTheme={activeTheme}
+              lang={lang}
+            />
+          </div>
+          <div className="min-w-0 lg:col-span-5">
+            <LevelProgressWidget
+              activities={activities}
+              goals={goals}
+              activeTheme={activeTheme}
+              lang={lang}
+            />
+          </div>
         </section>
 
         {/* SECTION 2: CHARTS, ANALYTICS & JALALI CALENDAR (#13, #19) */}

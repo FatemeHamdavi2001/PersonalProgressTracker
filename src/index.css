@@ -584,3 +584,70 @@ body .app-shell [class*="hover:bg-slate-800"]:hover {
     min-height: 3rem;
   }
 }
+
+/* GitHub-style consistency heatmap cells (dark default, light mode overrides) */
+.heatmap-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  padding: 0;
+}
+
+.heatmap-cell-level-0 {
+  background-color: rgba(30, 41, 59, 0.9);
+}
+
+.heatmap-cell-level-1 {
+  background-color: #064e3b;
+}
+
+.heatmap-cell-level-2 {
+  background-color: #047857;
+}
+
+.heatmap-cell-level-3 {
+  background-color: #10b981;
+}
+
+.heatmap-cell-level-4 {
+  background-color: #6ee7b7;
+}
+
+body.light-mode .heatmap-cell {
+  border-color: rgba(100, 116, 139, 0.18);
+}
+
+body.light-mode .heatmap-cell-level-0 {
+  background-color: #e2e8f0;
+}
+
+body.light-mode .heatmap-cell-level-1 {
+  background-color: #a7f3d0;
+}
+
+body.light-mode .heatmap-cell-level-2 {
+  background-color: #6ee7b7;
+}
+
+body.light-mode .heatmap-cell-level-3 {
+  background-color: #10b981;
+}
+
+body.light-mode .heatmap-cell-level-4 {
+  background-color: #047857;
+}
+
+.heatmap-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(16, 185, 129, 0.35) transparent;
+}
+
+.heatmap-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+
+.heatmap-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(16, 185, 129, 0.35);
+  border-radius: 9999px;
+}

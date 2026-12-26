@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { BarChart3, Compass, Home, ListTodo, Palette, Route, Target, X } from 'lucide-react';
+import { BarChart3, Compass, Flame, Home, ListTodo, Palette, Route, Target, X } from 'lucide-react';
 import { Language } from '../utils/translations';
 import { ColorThemeConfig } from '../types/theme';
 
@@ -16,10 +16,11 @@ interface DashboardSidebarProps {
 
 const navItems = [
   { id: 'overview', target: 'overview', icon: Home, fa: 'نمای کلی', en: 'Overview' },
+  { id: 'consistency', target: 'consistency', icon: Flame, fa: 'استمرار و سطح', en: 'Streaks & Level' },
   { id: 'focus', target: 'overview', icon: Compass, fa: 'تمرکز امروز', en: 'Today focus' },
-  { id: 'goals', icon: Target, fa: 'اهداف', en: 'Goals' },
-  { id: 'activities', icon: ListTodo, fa: 'فعالیت‌ها', en: 'Activities' },
-  { id: 'insights', icon: BarChart3, fa: 'گزارش پیشرفت', en: 'Insights' }
+  { id: 'goals', target: 'goals', icon: Target, fa: 'اهداف', en: 'Goals' },
+  { id: 'activities', target: 'activities', icon: ListTodo, fa: 'فعالیت‌ها', en: 'Activities' },
+  { id: 'insights', target: 'insights', icon: BarChart3, fa: 'گزارش پیشرفت', en: 'Insights' }
 ];
 
 export function DashboardSidebar({

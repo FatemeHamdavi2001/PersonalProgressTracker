@@ -2,18 +2,25 @@
   "entities": {
     "users": {
       "title": "Users",
-      "description": "User accounts with unique usernames",
+      "description": "User profiles keyed by Firebase Auth UID. New accounts never store a password. The optional password field exists only for legacy accounts that have not yet migrated to Firebase Authentication; the client strips it before rendering or copying a profile.",
       "type": "object",
       "properties": {
+        "authUid": { "type": "string" },
         "username": { "type": "string" },
-        "password": { "type": "string" },
-        "name": { "type": "string" },
-        "role": { "type": "string" },
+        "password": { "type": "string", "description": "Legacy only. Read once by the migration path and removed after migration; never written for new accounts." },
+        "displayName": { "type": "string" },
         "avatarColor": { "type": "string" },
+        "role": { "type": "string" },
+        "authProvider": { "type": "string" },
         "createdAt": { "type": "string" },
-        "lastLogin": { "type": "string" }
+        "lastLoginAt": { "type": "string" },
+        "loginCount": { "type": "number" },
+        "activitiesData": { "type": "string" },
+        "goalsData": { "type": "string" },
+        "categoriesData": { "type": "string" },
+        "lastSyncedAt": { "type": "string" }
       },
-      "required": ["username", "password", "name", "role"]
+      "required": ["username", "displayName", "role"]
     },
     "usernames": {
       "title": "Usernames",

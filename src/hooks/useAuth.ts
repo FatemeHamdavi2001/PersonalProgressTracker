@@ -88,15 +88,19 @@ export function useAuth(): UseAuthResult {
   });
 
   useEffect(() => {
-    restoreAuthenticatedUser().then(restoredUser => {
-      if (!restoredUser) return;
-      setCurrentUser(restoredUser);
-      setUsers(prev => [...prev.filter(user => user.id !== restoredUser.id), restoredUser]);
-      setIsUnlocked(true);
-      setLoginUsername(restoredUser.username);
-      sessionStorage.setItem('progress_active_username', restoredUser.username);
-      sessionStorage.setItem('progress_unlocked', 'true');
-    });
+    restoreAuthenticatedUser()
+      .then(restoredUser => {
+        if (!restoredUser) return;
+        setCurrentUser(restoredUser);
+        setUsers(prev => [...prev.filter(user => user.id !== restoredUser.id), restoredUser]);
+        setIsUnlocked(true);
+        setLoginUsername(restoredUser.username);
+        sessionStorage.setItem('progress_active_username', restoredUser.username);
+        sessionStorage.setItem('progress_unlocked', 'true');
+      })
+      .catch(() => {
+        // Missing or unreachable Firebase configuration must not crash the app.
+      });
   }, []);
 
   useEffect(() => {
